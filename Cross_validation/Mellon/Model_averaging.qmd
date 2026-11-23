@@ -1,0 +1,1224 @@
+---
+bibliography: references.bib
+editor_options: 
+  chunk_output_type: console
+editor: 
+  markdown: 
+    wrap: 72
+format:
+  html:
+    code-fold: true
+---
+
+# *A posteriori* model avaraging - multiple observations from the same dosing interval
+
+```{r packages, warning=FALSE, message=FALSE}
+library(here)
+library(mapbayr)
+library(dplyr)
+library(mrgsolve)
+library(readr)
+library(tidyr)
+library(probably)
+library(ggplot2)
+library(magrittr)
+library(purrr)
+library(patchwork)
+library(rlang)
+library(stringr)
+library(furrr)
+library(yardstick)
+library(purgeR)
+
+here::i_am("amoxicillinaposterioripaper/Cross_validation/Mellon/Model_averaging.qmd")
+
+set.seed(1991)
+```
+
+## 3 observations
+
+```{r averaging-function, warning=FALSE, message=FALSE}
+fit_one_id <- function(id, model_name, qmod, event_data, eta_list) {
+  
+  # Iterate over IDs, by filtering for them one by one
+  ev_id      <-filter(event_data, ID == id)
+  # Yesterday ends at 120 h
+  ev_yest_id <- filter(ev_id, time <= 122)
+  
+  # Estimation
+  my_est <- mapbayest(qmod, data = ev_yest_id)
+  
+  # Get the estimated ETAs
+  ETAs <- get_eta(my_est)
+
+  # Posterior simulation
+  post_est <- my_est %>% 
+    use_posterior(update_omega = FALSE, update_cov = TRUE, update_eta = TRUE) %>% 
+    data_set(ev_id) %>% 
+    carry_out(dur = tinf) %>% 
+    mrgsim()
+  
+  post_est <- as.data.frame(post_est)
+  
+  # mapbayr preprocessing for OFV
+  idvaliddata <- preprocess.ofv.id(qmod, ev_id)
+  idvaliddata_fix <- preprocess.ofv.fix(qmod, ev_id, select_eta = eta_list, lambda = 1)
+  
+  # OFV calculation
+  OFV <- compute_ofv(
+    eta            = ETAs,
+    qmod           = qmod,
+    sigma          = idvaliddata_fix$sigma,
+    omega_inv      = idvaliddata_fix$omega_inv,
+    all_cmt        = idvaliddata_fix$all_cmt,
+    log_transformation = idvaliddata_fix$log_transformation,
+    lambda         = 1,
+    idvaliddata    = idvaliddata$idvaliddata,
+    idDV           = idvaliddata$idDV,
+    idcmt          = idvaliddata$idcmt)
+  
+  AUC_yest <- post_est %>%
+  filter(time == 120) %>%
+  group_by(ID) %>%
+  slice(1) %>%
+  ungroup() %>%
+  pull(AUC) # Remove from AUC days 1-3, to have only AUC of today
+  
+  TOVERMIC_yest <- post_est %>%
+  filter(time == 120) %>%
+  group_by(ID) %>%
+  slice(1) %>%
+  ungroup() %>%
+  pull(TOVERMIC) # Remove from time above MIC days 1-3, to have only time above MIC of today
+  
+ post_results <- post_est %>%
+    slice_tail(n = 1) %>%
+    mutate(AUC_post = AUC - AUC_yest, TOVERMIC_post = TOVERMIC - TOVERMIC_yest, OFV = OFV, MODEL = model_name, CL_post = CL, Vc_post = Vc, Q_post = Q, Vp_post = Vp, CMAX_post = Cmax, CMIN_post = DV) %>%
+    dplyr::select(ID, MODEL, OFV, CMIN_post, CMAX_post, AUC_post, CL_post, Vc_post, Q_post, Vp_post, TOVERMIC_post)
+  
+  return(post_results)
+}
+
+fit_a_posteriori <- function(model_name, qmod, COV_table, dosing_table, eta_list) {
+  
+  ids <- unique(event_data$ID)
+  
+  furrr::future_map_dfr(
+    ids,
+    fit_one_id,
+    model_name = model_name,
+    qmod       = qmod,
+    event_data = event_data,
+    eta_list   = eta_list,
+    .progress = TRUE
+  )
+}
+```
+
+```{r averaging-run-sim, warning=FALSE, message=FALSE}
+amox_Carlier  <- mread(here("amoxicillinaposterioripaper/MIPD/amox_Carlier_post"))
+amox_Fournier <- mread(here("amoxicillinaposterioripaper/MIPD/amox_Fournier_post"))
+amox_Rambaud  <- mread(here("amoxicillinaposterioripaper/MIPD/amox_Rambaud_post"))
+
+# Load the table with the dosing regimens
+dosing_table <- read_csv2(here("amoxicillinaposterioripaper/Data/dosing_regimen_table_amox.csv")) %>%
+  mutate(
+    tinf = as.numeric(tinf),
+    amt = as.numeric(amt),
+    ii   = as.numeric(ii),
+    evid = as.numeric(evid),
+    cmt  = as.numeric(cmt)
+  )
+
+AMOX_CMIN_TEST_raw <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"))
+
+AMOX_CMIN_TEST <- AMOX_CMIN_TEST_raw %>%
+  filter(ID < 10000) %>% # Remove typical subjects only used for a graph
+  filter(FLAG == 1) %>%
+  group_by(ID) %>%
+  slice_head(n = 3) %>%
+  ungroup() %>%
+  mutate(DOSE = DOSE_ADM,
+         DV = Y) %>% 
+  mutate(regimen_id = case_when( # Add the corresponding regimen_id for simulation
+    MODEL_COHORT == "RAMBAUD" & DOSE == 12000 ~ "rambaud_1",
+    MODEL_COHORT == "RAMBAUD" & DOSE == 14000 ~ "rambaud_2",
+    MODEL_COHORT == "MELLON" ~ "mellon",
+    MODEL_COHORT == "CARLIER" & FREQ == 6 ~ "carlier_1",
+    MODEL_COHORT == "CARLIER" & FREQ == 8 ~ "carlier_2",
+    MODEL_COHORT == "FOURNIER" & FREQ == 8 & DUR == 1 ~ "fournier_1",
+    TRUE ~ NA_character_ 
+  )) %>% 
+  filter(MODEL_COHORT == "MELLON")
+
+COV_table <- AMOX_CMIN_TEST %>%
+  dplyr::select(ID, DV, CREAT, CRCL_cat, SEX, AGE, WT, BURN, ICU, OBESE, TOVERMIC_IND, DOSE, FREQ, DUR, regimen_id, TIME, CL, Vc, Q, Vp)
+
+regimen_per_ID <- COV_table %>%
+  dplyr::select(ID, regimen_id) %>% distinct()
+
+# Observation table for yesterday's concentrations
+obs_grid <- COV_table %>%
+  rename(time = TIME) %>%
+  mutate(amt = NA, ii = NA, rate = NA, evid = 0, cmt = 1, mdv = 0)
+
+# Dosing grid without covariates
+dosing_grid <- COV_table %>%
+  left_join(dosing_table, by = "regimen_id") %>%
+  group_by(ID) %>%
+  reframe(
+    time = seq(0, 144, by = round(ii[1], 5)),
+    tinf = tinf[1],
+    amt  = DOSE[1],
+    ii   = ii[1],
+    evid = evid[1],
+    cmt  = cmt[1],
+    rate = DOSE[1] / tinf[1],
+    DV   = NA,
+    mdv  = 1,
+    .groups = "drop"
+  )
+
+event_data <- bind_rows(obs_grid, dosing_grid) %>%
+  arrange(ID, time, desc(evid))
+
+covariates <- c("CREAT", "WT", "AGE", "SEX", "OBESE", "ICU", "BURN")
+
+# Add covariates
+event_data <- event_data %>%
+  dplyr::select(
+    ID, DV, mdv, CREAT, SEX, AGE, WT, BURN, ICU, OBESE,
+    DOSE, time, amt, ii, rate, evid, cmt, tinf) %>%
+  group_by(ID) %>%
+  mutate(
+    across(all_of(covariates), ~ {
+      cov_value <- first(.[time == 120 & !is.na(.)])
+      replace(., is.na(.), cov_value)
+    })) %>%
+  ungroup()
+
+plan(multisession, workers = availableCores(constraints = "connections-16") -1 ) #start parallel calculations
+# Apply the function
+res_Carlier  <- fit_a_posteriori("CARLIER", amox_Carlier, COV_table, dosing_table, eta_list = c(1, 2))
+res_Fournier <- fit_a_posteriori("FOURNIER", amox_Fournier, COV_table, dosing_table, eta_list = c(1))
+res_Rambaud   <- fit_a_posteriori("RAMBAUD", amox_Rambaud, COV_table, dosing_table, eta_list = c(1, 2, 3, 4, 5))
+plan(sequential) # go back to mono-threaded calculations
+
+# Change ID to character everywhere
+res_Carlier  <- res_Carlier  %>% mutate(ID = as.character(ID))
+res_Fournier <- res_Fournier %>% mutate(ID = as.character(ID))
+res_Rambaud  <- res_Rambaud  %>% mutate(ID = as.character(ID))
+
+# Put together the results
+all_results_aic <- bind_rows(res_Carlier, res_Fournier, res_Rambaud) %>%
+  distinct()
+
+# Merge with the original dataset
+all_results_merged <- merge(all_results_aic, AMOX_CMIN_TEST, by = c("ID")) 
+
+# Calculate the extrapolated dose based on yesterday's concentration as reference (LOCF), then keep only today's lines
+all_results_weights <- all_results_merged %>%
+  rename(MODEL = MODEL.x) %>%
+  group_by(ID, MODEL) %>%
+  slice(1) %>%
+  ungroup() %>%
+  mutate(
+    WEIGHT_OFV = exp(-0.5 * OFV)) %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHT_OFV = WEIGHT_OFV / sum(WEIGHT_OFV)) %>%
+  ungroup()
+
+# Ensemble the predictions and individual parameters
+all_results_ens <- all_results_weights %>%
+  mutate(
+    WEIGHTED_IPRED_OFV = CMIN_post * WEIGHT_OFV,
+    WEIGHTED_CMAX_OFV = CMAX_post * WEIGHT_OFV,
+    WEIGHTED_AUC_OFV = AUC_post * WEIGHT_OFV,
+    WEIGHTED_CL_OFV = CL_post * WEIGHT_OFV,
+    WEIGHTED_Vc_OFV = Vc_post * WEIGHT_OFV,
+    WEIGHTED_Q_OFV = Q_post * WEIGHT_OFV,
+    WEIGHTED_Vp_OFV = Vp_post * WEIGHT_OFV)
+
+# Get final prediction by adding the prediction parts of the 4 models
+all_results <- all_results_ens %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHTED_PREDICTION_CMIN_OFV = sum(WEIGHTED_IPRED_OFV),
+    WEIGHTED_PREDICTION_CMAX_OFV = sum(WEIGHTED_CMAX_OFV),
+    WEIGHTED_PREDICTION_AUC_OFV = sum(WEIGHTED_AUC_OFV),
+    WEIGHTED_PREDICTION_CL_OFV = sum(WEIGHTED_CL_OFV),
+    WEIGHTED_PREDICTION_Vc_OFV = sum(WEIGHTED_Vc_OFV),
+    WEIGHTED_PREDICTION_Q_OFV = sum(WEIGHTED_Q_OFV),
+    WEIGHTED_PREDICTION_Vp_OFV = sum(WEIGHTED_Vp_OFV)) %>%
+  ungroup()
+```
+
+```{r fn-rmse-relative-to-mean}
+
+rmse_relative_to_mean <- function(data, ...) {
+  UseMethod("rmse_relative_to_mean")
+}
+rmse_relative_to_mean <- yardstick::new_numeric_metric(
+  rmse_relative_to_mean,
+  direction = "minimize",
+
+  range = c(0, Inf)
+)
+
+#' @rdname rmse_relative_to_mean
+#' @export
+rmse_relative_to_mean.data.frame <- function(
+  data,
+  truth,
+  estimate,
+  na_rm = TRUE,
+  case_weights = NULL,
+  ...
+) {
+  numeric_metric_summarizer(
+    name = "rmse_relative_to_mean",
+    fn = rmse_relative_to_mean_vec,
+    data = data,
+    truth = !!enquo(truth),
+    estimate = !!enquo(estimate),
+    na_rm = na_rm,
+    case_weights = !!enquo(case_weights)
+  )
+}
+
+#' @export
+#' @rdname rmse_relative_to_mean
+rmse_relative_to_mean_vec <- function(
+  truth,
+  estimate,
+  na_rm = TRUE,
+  case_weights = NULL,
+  ...
+) {
+  if (!is.logical(na_rm) || length(na_rm) != 1L || is.na(na_rm)) {
+  stop("`na_rm` must be TRUE or FALSE.", call. = FALSE)
+  }
+  check_numeric_metric(truth, estimate, case_weights)
+
+  if (na_rm) {
+    result <- yardstick_remove_missing(truth, estimate, case_weights)
+
+    truth <- result$truth
+    estimate <- result$estimate
+    case_weights <- result$case_weights
+  } else if (yardstick_any_missing(truth, estimate, case_weights)) {
+    return(NA_real_)
+  }
+
+  rmse_relative_to_mean_impl(truth, estimate, case_weights = case_weights)
+}
+
+rmse_relative_to_mean_impl <- function(truth, estimate, case_weights) {
+  truth_mean <- mean(truth)
+  rmse <- yardstick:::rmse_impl(truth, estimate, case_weights)
+  rmse / truth_mean
+}
+
+```
+
+```{r result-plot-function, warning=FALSE, message=FALSE}
+method_performance <- function(
+  data,
+  comparison_map,
+  id_col= "ID"
+) {
+
+  required_vars <- unique(c(comparison_map$pred, comparison_map$true))
+  
+  data_unique <- data %>%
+    distinct(across(all_of(required_vars)), .keep_all = TRUE)
+  
+  data_long <- data %>%
+    pivot_longer(
+      cols = all_of(unique(comparison_map$pred)),
+      names_to = "pred",
+      values_to = "pred_value") %>%
+    mutate(target = gsub("_OFV","",pred) |> gsub("WEIGHTED_PREDICTION_","",x=_) |> gsub("_post","",x=_)) |> 
+    dplyr::select(ID, target, pred_value) |> 
+    distinct() |> 
+    left_join(
+          pivot_longer(data,
+      cols = all_of(unique(comparison_map$true)),
+      names_to = "true",
+      values_to = "true_value") |> 
+         mutate(target = gsub("_IND","",true)) |> 
+        distinct()
+    )
+   
+  predictions_long <- data_long |>
+  mutate(cmin_below_loq = target == "CMIN" & (true_value < 0.5)) |>
+  select(ID, target, true_value, pred_value , regimen_id, MODEL_COHORT,cmin_below_loq) |>
+  distinct() 
+
+  my_metrics <- metric_set(rmse,rmse_relative,rmse_relative_to_mean,mae,mape,huber_loss)
+
+  compute_metrics <- function(grouped_data_with_predictions){
+ grouped_data_with_predictions |>
+  my_metrics(true_value, pred_value) |>
+  mutate(.metric = .metric  |>
+          recode("rmse_relative" = "rmse_relative_to_range") |> 
+           factor(             levels = c("huber_loss","mae","mape","rmse","rmse_relative_to_range","rmse_relative_to_mean")),,
+         facet_labels = 
+           case_when(
+             target %in% c("CMIN","CMAX") & .metric == "huber_loss"~ "Huber~loss~({mg%.%L^-1})^2",
+             target %in% c("CMIN","CMAX") & .metric == "mae"~ "MAE~mg %.%L^-1",
+             target %in% c("CMIN","CMAX") & .metric == "mape"~"MAPE~\"%\"",
+             target %in% c("CMIN","CMAX") & .metric == "rmse"~ "RMSE~mg %.%L^-1",
+             target %in% c("CMIN","CMAX") & .metric == "rmse_relative_to_range"~ "RMSE/range~\"%\"",
+             target %in% c("CMIN","CMAX") & .metric == "rmse_relative_to_mean"~  "RMSE/mean~\"%\"",
+             target == "AUC" & .metric == "huber_loss"~ "Huber~loss~({mg%.%L^{-1}%.%h})^2",
+             target == "AUC" & .metric == "mae"~ "MAE~mg %.%L^{-1}%.%h",
+             target == "AUC" & .metric == "mape"~"MAPE~\"%\"",
+             target == "AUC" & .metric == "rmse"~ "RMSE~mg %.%L^{-1}%.%h",
+             target == "AUC" & .metric == "rmse_relative_to_range"~ "RMSE/range~\"%\"",
+             target == "AUC" & .metric == "rmse_relative_to_mean"~  "RMSE/mean~\"%\"",
+           ),
+         .estimate = ifelse(.metric %in% c("rmse_relative_to_range", "rmse_relative_to_mean"), .estimate * 100, .estimate)
+         )
+}
+
+  metrics_overall <- predictions_long |> 
+    filter(target != "CMIN" | !cmin_below_loq) |>
+    group_by(target) |> 
+    compute_metrics() |> 
+    mutate(regimen_id = "all_regimen",
+           MODEL_COHORT = "all_cohorts")
+  
+  metrics_by_regimenid <- predictions_long |>
+    filter(!cmin_below_loq) |>
+    group_by(target, regimen_id) |>
+    compute_metrics()
+  
+  metrics_by_cohort <- predictions_long |>
+    filter(!cmin_below_loq) |>
+    group_by(target, MODEL_COHORT) |>
+    compute_metrics()
+ 
+plot_metrics_regimen_id <- 
+  bind_rows(metrics_overall,metrics_by_regimenid) |> 
+  ggplot(aes(y=.estimate,x=regimen_id,fill=regimen_id))+
+  geom_col() +
+  facet_wrap(~facet_labels+target,scales="free",labeller=label_parsed) +
+      geom_text(aes(label = sprintf("%.3g", .estimate)),
+              position = position_dodge(0.9),
+              vjust = -0.4, size = 3) +
+  theme_classic()  
+
+plot_metrics_cohorts <- 
+  bind_rows(metrics_overall,metrics_by_cohort) |> 
+  ggplot(aes(y=.estimate,x=MODEL_COHORT,fill=MODEL_COHORT))+
+  geom_col() +
+  facet_wrap(~facet_labels+target,scales="free",labeller=label_parsed) +
+      geom_text(aes(label = sprintf("%.3g", .estimate)),
+              position = position_dodge(0.9),
+              vjust = -0.4, size = 3) +
+  theme_classic() 
+
+  # Calculate percentage of correctly predicted LLOQ
+lloq_metrics <- predictions_long |>
+  filter(target == "CMIN", true_value < 0.5) |>
+  summarise(.estimate = mean(pred_value < 0.5, na.rm = TRUE) * 100,
+    .by = target) |>
+  mutate(
+    .metric = "LLOQ",
+    facet_labels = "LLOQ(%)",
+    regimen_id = "all_regimen",
+    MODEL_COHORT = "all_cohorts")
+
+ metrics_overall <- bind_rows(metrics_overall, lloq_metrics)
+
+  list(
+    metrics_overall = metrics_overall,
+    metrics_by_regimenid = metrics_by_regimenid,
+    metrics_by_cohort = metrics_by_cohort,
+    plot_metrics_regimen_id = plot_metrics_regimen_id,
+    plot_metrics_cohorts = plot_metrics_cohorts
+  )
+
+}
+
+```
+
+
+```{r comparison-maps, warning=FALSE, message=FALSE}
+comparison_map_averaging <- all_results %>%
+ dplyr::select(matches("^(WEIGHTED_PREDICTION|WEIGHTED_ESTIMATION)")) %>%
+  colnames() %>%
+  tibble(pred = .) %>%
+  mutate(
+    true = case_when(
+      str_detect(pred, "_CMIN_") ~ "CMIN_IND",
+      str_detect(pred, "_CMAX_") ~ "CMAX_IND",
+      str_detect(pred, "_AUC_")  ~ "AUC_IND"
+    )
+  ) %>%
+  filter(!is.na(true))
+
+comparison_map_single <- tibble::tribble(
+  ~pred, ~true,
+  "CMIN_post", "CMIN_IND",
+  "CMAX_post", "CMAX_IND",
+  "AUC_post", "AUC_IND")
+
+```
+
+
+```{r averaging-results, warning=FALSE, message=FALSE}
+results_averaging <- method_performance(data = all_results,
+ comparison_map = comparison_map_averaging)
+
+results_averaging$plot_metrics_regimen_id
+
+results_averaging$plot_metrics_cohorts
+
+
+averaging_3obs <-results_averaging$metrics_overall %>%
+  mutate(Method = "Averaging", Obs = 3)
+
+
+```
+
+### Single model approach
+
+#### CARLIER
+
+```{r carlier, warning=FALSE, message=FALSE}
+test_data_carlier <- all_results %>%
+  dplyr::filter(MODEL=="CARLIER")
+
+results_carlier <- method_performance(data = test_data_carlier,
+ comparison_map = comparison_map_single)
+
+carlier_3obs <- results_carlier$metrics_overall %>%
+  mutate(Method = "Carlier", Obs = 3)
+```
+
+#### FOURNIER
+
+```{r fournier, warning=FALSE, message=FALSE}
+test_data_fournier <- all_results %>%
+  dplyr::filter(MODEL=="FOURNIER")
+
+results_fournier <- method_performance(data = test_data_fournier,
+ comparison_map = comparison_map_single)
+
+fournier_3obs <-results_fournier$metrics_overall %>%
+  mutate(Method = "Fournier", Obs = 3)
+```
+
+#### RAMBAUD
+
+```{r rambaud, warning=FALSE, message=FALSE}
+test_data_rambaud <- all_results %>%
+  dplyr::filter(MODEL=="RAMBAUD")
+
+results_rambaud <- method_performance(data = test_data_rambaud,
+ comparison_map = comparison_map_single)
+
+rambaud_3obs <-results_rambaud$metrics_overall %>%
+  mutate(Method = "Rambaud", Obs = 3)
+```
+
+
+```{r param-table, warning=FALSE, message=FALSE}
+param_table <- all_results %>%
+  group_by(ID) %>%
+  mutate(CL_Carlier = CL_post[MODEL == "CARLIER"],
+         Vc_Carlier = Vc_post[MODEL == "CARLIER"],
+         CL_Fournier = CL_post[MODEL == "FOURNIER"],
+         Vc_Fournier = Vc_post[MODEL == "FOURNIER"],
+         CL_Rambaud = CL_post[MODEL == "RAMBAUD"],
+         Vc_Rambaud = Vc_post[MODEL == "RAMBAUD"],
+         Q_Carlier = Q_post[MODEL == "CARLIER"],
+         Vp_Carlier = Vp_post[MODEL == "CARLIER"],
+         Q_Fournier = Q_post[MODEL == "FOURNIER"],
+         Vp_Fournier = Vp_post[MODEL == "FOURNIER"],
+         Q_Rambaud = Q_post[MODEL == "RAMBAUD"],
+         Vp_Rambaud = Vp_post[MODEL == "RAMBAUD"],
+         CMIN_Averaging = WEIGHTED_PREDICTION_CMIN_OFV,
+         Cmax_Averaging = WEIGHTED_PREDICTION_CMAX_OFV,
+         AUC_Averaging = WEIGHTED_PREDICTION_AUC_OFV,
+         CL_Averaging = WEIGHTED_PREDICTION_CL_OFV,
+         Vc_Averaging = WEIGHTED_PREDICTION_Vc_OFV,
+         Q_Averaging = WEIGHTED_PREDICTION_Q_OFV,
+         Vp_Averaging = WEIGHTED_PREDICTION_Vp_OFV,
+         AUC_Carlier = AUC_post[MODEL == "CARLIER"],
+         Cmax_Carlier = CMAX_post[MODEL == "CARLIER"],
+         AUC_Fournier = AUC_post[MODEL == "FOURNIER"],
+         Cmax_Fournier = CMAX_post[MODEL == "FOURNIER"],
+         AUC_Rambaud = AUC_post[MODEL == "RAMBAUD"],
+         Cmax_Rambaud = CMAX_post[MODEL == "RAMBAUD"],
+         CMIN_Rambaud = CMIN_post[MODEL == "RAMBAUD"],
+         CMIN_Fournier = CMIN_post[MODEL == "FOURNIER"],
+         CMIN_Carlier = CMIN_post[MODEL == "CARLIER"]) %>%
+  slice(1) %>%
+  ungroup() %>%
+  dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier,AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
+  distinct()
+
+write.csv(param_table, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_3.csv"), quote = F, row.names = F)
+
+```
+
+## 2 observations
+
+```{r averaging-run-sim-2, warning=FALSE, message=FALSE}
+AMOX_CMIN_TEST_2 <- AMOX_CMIN_TEST_raw %>%
+  filter(ID < 10000) %>% # Remove typical subjects only used for a graph
+  filter(FLAG == 1) %>%
+  group_by(ID) %>%
+  slice_head(n = 2) %>%
+  ungroup() %>%
+  mutate(DOSE = DOSE_ADM,
+         DV = Y) %>% 
+  mutate(regimen_id = case_when( # Add the corresponding regimen_id for simulation
+    MODEL_COHORT == "RAMBAUD" & DOSE == 12000 ~ "rambaud_1",
+    MODEL_COHORT == "RAMBAUD" & DOSE == 14000 ~ "rambaud_2",
+    MODEL_COHORT == "MELLON" ~ "mellon",
+    MODEL_COHORT == "CARLIER" & FREQ == 6 ~ "carlier_1",
+    MODEL_COHORT == "CARLIER" & FREQ == 8 ~ "carlier_2",
+    MODEL_COHORT == "FOURNIER" & FREQ == 8 & DUR == 1 ~ "fournier_1",
+    TRUE ~ NA_character_ 
+  )) %>% 
+  filter(MODEL_COHORT == "MELLON")
+
+COV_table_2 <- AMOX_CMIN_TEST_2 %>%
+  dplyr::select(ID, DV, CREAT, CRCL_cat, SEX, AGE, WT, BURN, ICU, OBESE, TOVERMIC_IND, DOSE, FREQ, DUR, regimen_id, TIME, CL, Vc, Q, Vp)
+
+# Observation table for yesterday's concentrations
+obs_grid_2 <- COV_table_2 %>%
+  rename(time = TIME) %>%
+  mutate(amt = NA, ii = NA, rate = NA, evid = 0, cmt = 1, mdv = 0)
+
+# Dosing grid without covariates
+dosing_grid_2 <- COV_table_2 %>%
+  left_join(dosing_table, by = "regimen_id") %>%
+  group_by(ID) %>%
+  reframe(
+    time = seq(0, 144, by = round(ii[1], 5)),
+    tinf = tinf[1],
+    amt  = DOSE[1],
+    ii   = ii[1],
+    evid = evid[1],
+    cmt  = cmt[1],
+    rate = DOSE[1] / tinf[1],
+    DV   = NA,
+    mdv  = 1,
+    .groups = "drop"
+  )
+
+event_data <- bind_rows(obs_grid_2, dosing_grid) %>%
+  arrange(ID, time, desc(evid))
+
+# Add the covariates
+event_data <- event_data %>%
+  dplyr::select(
+    ID, DV, mdv, CREAT, SEX, AGE, WT, BURN, ICU, OBESE,
+    DOSE, time, amt, ii, rate, evid, cmt, tinf) %>%
+  group_by(ID) %>%
+  mutate(
+    across(all_of(covariates), ~ {
+      cov_value <- first(.[time == 120 & !is.na(.)])
+      replace(., is.na(.), cov_value)
+    })) %>%
+  ungroup()
+
+plan(multisession, workers = availableCores() - 1) #start parallel calculations
+# Apply the function
+res_Carlier_2  <- fit_a_posteriori("CARLIER", amox_Carlier, COV_table_2, dosing_table, eta_list = c(1, 2))
+res_Fournier_2 <- fit_a_posteriori("FOURNIER", amox_Fournier, COV_table_2, dosing_table, eta_list = c(1))
+res_Rambaud_2  <- fit_a_posteriori("RAMBAUD", amox_Rambaud, COV_table_2, dosing_table, eta_list = c(1, 2, 3, 4, 5))
+plan(sequential) # go back to mono-threaded calculations
+
+# Change ID to character everywhere
+res_Carlier_2  <- res_Carlier_2  %>% mutate(ID = as.character(ID))
+res_Fournier_2 <- res_Fournier_2 %>% mutate(ID = as.character(ID))
+res_Rambaud_2  <- res_Rambaud_2 %>% mutate(ID = as.character(ID))
+
+# Put together the results
+all_results_aic_2 <- bind_rows(res_Carlier_2, res_Fournier_2, res_Rambaud_2) %>%
+  distinct()
+
+# Merge with the original dataset
+all_results_merged_2 <- merge(all_results_aic_2, AMOX_CMIN_TEST_2, by = c("ID")) 
+
+# Calculate the extrapolated dose based on yesterday's concentration as reference (LOCF), then keep only today's lines
+all_results_weights_2 <- all_results_merged_2 %>%
+  rename(MODEL = MODEL.x) %>%
+  group_by(ID, MODEL) %>%
+  slice(1) %>%
+  ungroup() %>%
+  mutate(
+    WEIGHT_OFV = exp(-0.5 * OFV)) %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHT_OFV = WEIGHT_OFV / sum(WEIGHT_OFV)) %>%
+  ungroup()
+
+# Ensemble the predictions and individual parameters
+all_results_ens_2 <- all_results_weights_2 %>%
+  mutate(
+    WEIGHTED_IPRED_OFV = CMIN_post * WEIGHT_OFV,
+    WEIGHTED_CMAX_OFV = CMAX_post * WEIGHT_OFV,
+    WEIGHTED_AUC_OFV = AUC_post * WEIGHT_OFV,
+    WEIGHTED_CL_OFV = CL_post * WEIGHT_OFV,
+    WEIGHTED_Vc_OFV = Vc_post * WEIGHT_OFV,
+    WEIGHTED_Q_OFV = Q_post * WEIGHT_OFV,
+    WEIGHTED_Vp_OFV = Vp_post * WEIGHT_OFV)
+
+# Get final prediction by adding the prediction parts of the 4 models
+all_results_2 <- all_results_ens_2 %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHTED_PREDICTION_CMIN_OFV = sum(WEIGHTED_IPRED_OFV),
+    WEIGHTED_PREDICTION_CMAX_OFV = sum(WEIGHTED_CMAX_OFV),
+    WEIGHTED_PREDICTION_AUC_OFV = sum(WEIGHTED_AUC_OFV),
+    WEIGHTED_PREDICTION_CL_OFV = sum(WEIGHTED_CL_OFV),
+    WEIGHTED_PREDICTION_Vc_OFV = sum(WEIGHTED_Vc_OFV),
+    WEIGHTED_PREDICTION_Q_OFV = sum(WEIGHTED_Q_OFV),
+    WEIGHTED_PREDICTION_Vp_OFV = sum(WEIGHTED_Vp_OFV)) %>%
+  ungroup()
+```
+
+```{r averaging-results-2, warning=FALSE, message=FALSE}
+results_averaging_2 <- method_performance(data = all_results_2,
+ comparison_map = comparison_map_averaging)
+
+averaging_2obs <-results_averaging_2$metrics_overall %>%
+  mutate(Method = "Averaging", Obs = 2)
+```
+
+### Single model approach
+
+#### CARLIER
+
+```{r carlier-2, warning=FALSE, message=FALSE}
+test_data_carlier_2 <- all_results_2 %>%
+  dplyr::filter(MODEL=="CARLIER")
+
+results_carlier_2 <- method_performance(data = test_data_carlier_2,
+ comparison_map = comparison_map_single)
+
+carlier_2obs <-results_carlier_2$metrics_overall %>%
+  mutate(Method = "Carlier", Obs = 2)
+```
+
+#### FOURNIER
+
+```{r fournier-2, warning=FALSE, message=FALSE}
+test_data_fournier_2 <- all_results_2 %>%
+  dplyr::filter(MODEL=="FOURNIER")
+
+results_fournier_2 <- method_performance(data = test_data_fournier_2,
+ comparison_map = comparison_map_single)
+
+fournier_2obs <-results_fournier_2$metrics_overall %>%
+  mutate(Method = "Fournier", Obs = 2)
+```
+
+#### RAMBAUD
+
+```{r rambaud-2, warning=FALSE, message=FALSE}
+test_data_rambaud_2 <- all_results_2 %>%
+  dplyr::filter(MODEL=="RAMBAUD")
+
+results_rambaud_2 <- method_performance(data = test_data_rambaud_2,
+ comparison_map = comparison_map_single)
+
+rambaud_2obs <-results_rambaud_2$metrics_overall %>%
+  mutate(Method = "Rambaud", Obs = 2)
+```
+
+```{r param-table-2, warning=FALSE, message=FALSE}
+param_table_2 <- all_results_2 %>%
+  group_by(ID) %>%
+  mutate(CL_Carlier = CL_post[MODEL == "CARLIER"],
+         Vc_Carlier = Vc_post[MODEL == "CARLIER"],
+         CL_Fournier = CL_post[MODEL == "FOURNIER"],
+         Vc_Fournier = Vc_post[MODEL == "FOURNIER"],
+         CL_Rambaud = CL_post[MODEL == "RAMBAUD"],
+         Vc_Rambaud = Vc_post[MODEL == "RAMBAUD"],
+         Q_Carlier = Q_post[MODEL == "CARLIER"],
+         Vp_Carlier = Vp_post[MODEL == "CARLIER"],
+         Q_Fournier = Q_post[MODEL == "FOURNIER"],
+         Vp_Fournier = Vp_post[MODEL == "FOURNIER"],
+         Q_Rambaud = Q_post[MODEL == "RAMBAUD"],
+         Vp_Rambaud = Vp_post[MODEL == "RAMBAUD"],
+         CMIN_Averaging = WEIGHTED_PREDICTION_CMIN_OFV,
+         Cmax_Averaging = WEIGHTED_PREDICTION_CMAX_OFV,
+         AUC_Averaging = WEIGHTED_PREDICTION_AUC_OFV,
+         CL_Averaging = WEIGHTED_PREDICTION_CL_OFV,
+         Vc_Averaging = WEIGHTED_PREDICTION_Vc_OFV,
+         Q_Averaging = WEIGHTED_PREDICTION_Q_OFV,
+         Vp_Averaging = WEIGHTED_PREDICTION_Vp_OFV,
+         AUC_Carlier = AUC_post[MODEL == "CARLIER"],
+         Cmax_Carlier = CMAX_post[MODEL == "CARLIER"],
+         AUC_Fournier = AUC_post[MODEL == "FOURNIER"],
+         Cmax_Fournier = CMAX_post[MODEL == "FOURNIER"],
+         AUC_Rambaud = AUC_post[MODEL == "RAMBAUD"],
+         Cmax_Rambaud = CMAX_post[MODEL == "RAMBAUD"],
+         CMIN_Rambaud = CMIN_post[MODEL == "RAMBAUD"],
+         CMIN_Fournier = CMIN_post[MODEL == "FOURNIER"],
+         CMIN_Carlier = CMIN_post[MODEL == "CARLIER"]) %>%
+  slice(1) %>%
+  ungroup() %>%
+  dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
+  distinct()
+
+write.csv(param_table_2, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_2.csv"), quote = F, row.names = F)
+
+```
+
+## 1 observation
+
+```{r averaging-run-sim-1, warning=FALSE, message=FALSE}
+AMOX_CMIN_TEST_1 <- AMOX_CMIN_TEST_raw %>%
+ filter(ID < 10000) %>% # Remove typical subjects only used for a graph
+  filter(FLAG == 1) %>%
+  group_by(ID) %>%
+  slice_head(n = 1) %>%
+  ungroup() %>%
+  mutate(DOSE = DOSE_ADM,
+         DV = Y) %>% 
+  mutate(regimen_id = case_when( # Add the corresponding regimen_id for simulation
+    MODEL_COHORT == "RAMBAUD" & DOSE == 12000 ~ "rambaud_1",
+    MODEL_COHORT == "RAMBAUD" & DOSE == 14000 ~ "rambaud_2",
+    MODEL_COHORT == "MELLON" ~ "mellon",
+    MODEL_COHORT == "CARLIER" & FREQ == 6 ~ "carlier_1",
+    MODEL_COHORT == "CARLIER" & FREQ == 8 ~ "carlier_2",
+    MODEL_COHORT == "FOURNIER" & FREQ == 8 & DUR == 1 ~ "fournier_1",
+    TRUE ~ NA_character_ 
+  )) %>% 
+  filter(MODEL_COHORT == "MELLON")
+
+COV_table_1 <- AMOX_CMIN_TEST_1 %>%
+  dplyr::select(ID, DV, CREAT, CRCL_cat, SEX, AGE, WT, BURN, ICU, OBESE, TOVERMIC_IND, DOSE, FREQ, DUR, regimen_id, TIME, CL, Vc, Q, Vp)
+
+# Observation table for yesterday's concentrations
+obs_grid_1 <- COV_table_1 %>%
+  filter(TIME >= 120) %>%
+  rename(time = TIME) %>%
+  mutate(amt = NA, ii = NA, rate = NA, evid = 0, cmt = 1, mdv = 0)
+
+# Dosing grid without covariates
+dosing_grid_1 <- COV_table_1 %>%
+  left_join(dosing_table, by = "regimen_id") %>%
+  group_by(ID) %>%
+  reframe(
+    time = seq(0, 144, by = round(ii[1], 5)), 
+    tinf = tinf[1],
+    amt  = DOSE[1],
+    ii   = ii[1],
+    evid = evid[1],
+    cmt  = cmt[1],
+    rate = DOSE[1] / tinf[1],
+    DV   = NA,
+    mdv  = 1,
+    .groups = "drop"
+  )
+
+event_data <- bind_rows(obs_grid_1, dosing_grid_1) %>%
+  arrange(ID, time, desc(evid))
+
+# Add the covariates
+event_data <- event_data %>%
+  dplyr::select(
+    ID, DV, mdv, CREAT, SEX, AGE, WT, BURN, ICU, OBESE,
+    DOSE, time, amt, ii, rate, evid, cmt, tinf) %>%
+  group_by(ID) %>%
+  mutate(
+    across(all_of(covariates), ~ {
+      cov_value <- first(.[time == 120 & !is.na(.)])
+      replace(., is.na(.), cov_value)
+    })) %>%
+  ungroup()
+
+plan(multisession, workers = availableCores() - 1) #start parallel calculations
+# Apply the function
+res_Carlier_1  <- fit_a_posteriori("CARLIER", amox_Carlier, COV_table_1, dosing_table, eta_list = c(1, 2))
+res_Fournier_1 <- fit_a_posteriori("FOURNIER", amox_Fournier, COV_table_1, dosing_table, eta_list = c(1))
+res_Rambaud_1  <- fit_a_posteriori("RAMBAUD", amox_Rambaud, COV_table_1, dosing_table, eta_list = c(1, 2, 3, 4, 5))
+plan(sequential) # go back to mono-threaded calculations
+
+
+# Change ID to character everywhere
+res_Carlier_1  <- res_Carlier_1  %>% mutate(ID = as.character(ID))
+res_Fournier_1 <- res_Fournier_1 %>% mutate(ID = as.character(ID))
+res_Rambaud_1  <- res_Rambaud_1 %>% mutate(ID = as.character(ID))
+
+# Put together the results
+all_results_aic_1 <- bind_rows(res_Carlier_1, res_Fournier_1, res_Rambaud_1) %>%
+  distinct()
+
+# Merge with the original dataset
+all_results_merged_1 <- merge(all_results_aic_1, AMOX_CMIN_TEST_1, by = c("ID")) 
+
+# Calculate the extrapolated dose based on yesterday's concentration as reference (LOCF), then keep only today's lines
+all_results_weights_1 <- all_results_merged_1 %>%
+  rename(MODEL = MODEL.x) %>%
+  group_by(ID, MODEL) %>%
+  slice(1) %>%
+  ungroup() %>%
+  mutate(
+    WEIGHT_OFV = exp(-0.5 * OFV)) %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHT_OFV = WEIGHT_OFV / sum(WEIGHT_OFV)) %>%
+  ungroup()
+
+# Ensemble the predictions and individual parameters
+all_results_ens_1 <- all_results_weights_1 %>%
+  mutate(
+    WEIGHTED_IPRED_OFV = CMIN_post * WEIGHT_OFV,
+    WEIGHTED_CMAX_OFV = CMAX_post * WEIGHT_OFV,
+    WEIGHTED_AUC_OFV = AUC_post * WEIGHT_OFV,
+    WEIGHTED_CL_OFV = CL_post * WEIGHT_OFV,
+    WEIGHTED_Vc_OFV = Vc_post * WEIGHT_OFV,
+    WEIGHTED_Q_OFV = Q_post * WEIGHT_OFV,
+    WEIGHTED_Vp_OFV = Vp_post * WEIGHT_OFV)
+
+# Get final prediction by adding the prediction parts of the 4 models
+all_results_1 <- all_results_ens_1 %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHTED_PREDICTION_CMIN_OFV = sum(WEIGHTED_IPRED_OFV),
+    WEIGHTED_PREDICTION_CMAX_OFV = sum(WEIGHTED_CMAX_OFV),
+    WEIGHTED_PREDICTION_AUC_OFV = sum(WEIGHTED_AUC_OFV),
+    WEIGHTED_PREDICTION_CL_OFV = sum(WEIGHTED_CL_OFV),
+    WEIGHTED_PREDICTION_Vc_OFV = sum(WEIGHTED_Vc_OFV),
+    WEIGHTED_PREDICTION_Q_OFV = sum(WEIGHTED_Q_OFV),
+    WEIGHTED_PREDICTION_Vp_OFV = sum(WEIGHTED_Vp_OFV)) %>%
+  ungroup()
+```
+
+```{r averaging-results-1, warning=FALSE, message=FALSE}
+results_averaging_1 <- method_performance(data = all_results_1,
+ comparison_map = comparison_map_averaging)
+
+averaging_1obs <-results_averaging_1$metrics_overall %>%
+  mutate(Method = "Averaging", Obs = 1)
+```
+
+### Single model approach
+
+#### CARLIER
+
+```{r carlier-1, warning=FALSE, message=FALSE}
+test_data_carlier_1 <- all_results_1 %>%
+  dplyr::filter(MODEL=="CARLIER")
+
+results_carlier_1 <- method_performance(data = test_data_carlier_1,
+ comparison_map = comparison_map_single)
+
+carlier_1obs <-results_carlier_1$metrics_overall %>%
+  mutate(Method = "Carlier", Obs = 1)
+```
+
+#### FOURNIER
+
+```{r fournier-1, warning=FALSE, message=FALSE}
+test_data_fournier_1 <- all_results_1 %>%
+  dplyr::filter(MODEL=="FOURNIER")
+
+results_fournier_1 <- method_performance(data = test_data_fournier_1,
+ comparison_map = comparison_map_single)
+
+fournier_1obs <-results_fournier_1$metrics_overall %>%
+  mutate(Method = "Fournier", Obs = 1)
+```
+
+#### RAMBAUD
+
+```{r rambaud-1, warning=FALSE, message=FALSE}
+test_data_rambaud_1 <- all_results_1 %>%
+  dplyr::filter(MODEL=="RAMBAUD")
+
+results_rambaud_1 <- method_performance(data = test_data_rambaud_1,
+ comparison_map = comparison_map_single)
+
+rambaud_1obs <-results_rambaud_1$metrics_overall %>%
+  mutate(Method = "Rambaud", Obs = 1)
+```
+
+```{r param-table-1, warning=FALSE, message=FALSE}
+param_table_1 <- all_results_1 %>%
+  group_by(ID) %>%
+  mutate(CL_Carlier = CL_post[MODEL == "CARLIER"],
+         Vc_Carlier = Vc_post[MODEL == "CARLIER"],
+         CL_Fournier = CL_post[MODEL == "FOURNIER"],
+         Vc_Fournier = Vc_post[MODEL == "FOURNIER"],
+         CL_Rambaud = CL_post[MODEL == "RAMBAUD"],
+         Vc_Rambaud = Vc_post[MODEL == "RAMBAUD"],
+         Q_Carlier = Q_post[MODEL == "CARLIER"],
+         Vp_Carlier = Vp_post[MODEL == "CARLIER"],
+         Q_Fournier = Q_post[MODEL == "FOURNIER"],
+         Vp_Fournier = Vp_post[MODEL == "FOURNIER"],
+         Q_Rambaud = Q_post[MODEL == "RAMBAUD"],
+         Vp_Rambaud = Vp_post[MODEL == "RAMBAUD"],
+         CMIN_Averaging = WEIGHTED_PREDICTION_CMIN_OFV,
+         Cmax_Averaging = WEIGHTED_PREDICTION_CMAX_OFV,
+         AUC_Averaging = WEIGHTED_PREDICTION_AUC_OFV,
+         CL_Averaging = WEIGHTED_PREDICTION_CL_OFV,
+         Vc_Averaging = WEIGHTED_PREDICTION_Vc_OFV,
+         Q_Averaging = WEIGHTED_PREDICTION_Q_OFV,
+         Vp_Averaging = WEIGHTED_PREDICTION_Vp_OFV,
+         AUC_Carlier = AUC_post[MODEL == "CARLIER"],
+         Cmax_Carlier = CMAX_post[MODEL == "CARLIER"],
+         AUC_Fournier = AUC_post[MODEL == "FOURNIER"],
+         Cmax_Fournier = CMAX_post[MODEL == "FOURNIER"],
+         AUC_Rambaud = AUC_post[MODEL == "RAMBAUD"],
+         Cmax_Rambaud = CMAX_post[MODEL == "RAMBAUD"],
+         CMIN_Rambaud = CMIN_post[MODEL == "RAMBAUD"],
+         CMIN_Fournier = CMIN_post[MODEL == "FOURNIER"],
+         CMIN_Carlier = CMIN_post[MODEL == "CARLIER"]) %>%
+  slice(1) %>%
+  ungroup() %>%
+  dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
+  distinct()
+
+write.csv(param_table_1, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_1.csv"), quote = F, row.names = F)
+
+```
+
+## 10 observations
+
+```{r averaging-run-sim-10, warning=FALSE, message=FALSE}
+AMOX_CMIN_TEST_10 <- AMOX_CMIN_TEST_raw %>%
+ filter(ID < 10000) %>% # Remove typical subjects only used for a graph
+  filter(FLAG == 1) %>%
+  group_by(ID) %>%
+  slice_head(n = 10) %>%
+  ungroup() %>%
+  mutate(DOSE = DOSE_ADM,
+         DV = Y) %>% 
+  mutate(regimen_id = case_when( # Add the corresponding regimen_id for simulation
+    MODEL_COHORT == "RAMBAUD" & DOSE == 12000 ~ "rambaud_1",
+    MODEL_COHORT == "RAMBAUD" & DOSE == 14000 ~ "rambaud_2",
+    MODEL_COHORT == "MELLON" ~ "mellon",
+    MODEL_COHORT == "CARLIER" & FREQ == 6 ~ "carlier_1",
+    MODEL_COHORT == "CARLIER" & FREQ == 8 ~ "carlier_2",
+    MODEL_COHORT == "FOURNIER" & FREQ == 8 & DUR == 1 ~ "fournier_1",
+    TRUE ~ NA_character_ 
+  )) %>% 
+  filter(MODEL_COHORT == "MELLON")
+
+COV_table_10 <- AMOX_CMIN_TEST_10 %>%
+  dplyr::select(ID, DV, CREAT, CRCL_cat, SEX, AGE, WT, BURN, ICU, OBESE, TOVERMIC_IND, DOSE, FREQ, DUR, regimen_id, TIME, CL, Vc, Q, Vp)
+
+# Observation table for yesterday's concentrations
+obs_grid_10 <- COV_table_10 %>%
+  filter(TIME >= 120) %>%
+  rename(time = TIME) %>%
+  mutate(amt = NA, ii = NA, rate = NA, evid = 0, cmt = 1, mdv = 0)
+
+# Dosing grid without covariates
+dosing_grid_10 <- COV_table_10 %>%
+  left_join(dosing_table, by = "regimen_id") %>%
+  group_by(ID) %>%
+  reframe(
+    time = seq(0, 144, by = round(ii[1], 5)), 
+    tinf = tinf[1],
+    amt  = DOSE[1],
+    ii   = ii[1],
+    evid = evid[1],
+    cmt  = cmt[1],
+    rate = DOSE[1] / tinf[1],
+    DV   = NA,
+    mdv  = 1,
+    .groups = "drop"
+  )
+
+event_data <- bind_rows(obs_grid_10, dosing_grid_10) %>%
+  arrange(ID, time, desc(evid))
+
+# Add the covariates
+event_data <- event_data %>%
+  dplyr::select(
+    ID, DV, mdv, CREAT, SEX, AGE, WT, BURN, ICU, OBESE,
+    DOSE, time, amt, ii, rate, evid, cmt, tinf) %>%
+  group_by(ID) %>%
+  mutate(
+    across(all_of(covariates), ~ {
+      cov_value <- first(.[time == 120 & !is.na(.)])
+      replace(., is.na(.), cov_value)
+    })) %>%
+  ungroup()
+
+plan(multisession, workers = availableCores() - 1) #start parallel calculations
+# Apply the function
+res_Carlier_10  <- fit_a_posteriori("CARLIER", amox_Carlier, COV_table_10, dosing_table, eta_list = c(1, 2))
+res_Fournier_10 <- fit_a_posteriori("FOURNIER", amox_Fournier, COV_table_10, dosing_table, eta_list = c(1))
+res_Rambaud_10  <- fit_a_posteriori("RAMBAUD", amox_Rambaud, COV_table_10, dosing_table, eta_list = c(1, 2, 3, 4, 5))
+plan(sequential) # go back to mono-threaded calculations
+
+
+# Change ID to character everywhere
+res_Carlier_10  <- res_Carlier_10  %>% mutate(ID = as.character(ID))
+res_Fournier_10 <- res_Fournier_10 %>% mutate(ID = as.character(ID))
+res_Rambaud_10  <- res_Rambaud_10 %>% mutate(ID = as.character(ID))
+
+# Put together the results
+all_results_aic_10 <- bind_rows(res_Carlier_10, res_Fournier_10, res_Rambaud_10) %>%
+  distinct()
+
+# Merge with the original dataset
+all_results_merged_10 <- merge(all_results_aic_10, AMOX_CMIN_TEST_10, by = c("ID")) 
+
+# Calculate the extrapolated dose based on yesterday's concentration as reference (LOCF), then keep only today's lines
+all_results_weights_10 <- all_results_merged_10 %>%
+  rename(MODEL = MODEL.x) %>%
+  group_by(ID, MODEL) %>%
+  slice(1) %>%
+  ungroup() %>%
+  mutate(
+    WEIGHT_OFV = exp(-0.5 * OFV)) %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHT_OFV = WEIGHT_OFV / sum(WEIGHT_OFV)) %>%
+  ungroup()
+
+# Ensemble the predictions and individual parameters
+all_results_ens_10 <- all_results_weights_10 %>%
+  mutate(
+    WEIGHTED_IPRED_OFV = CMIN_post * WEIGHT_OFV,
+    WEIGHTED_CMAX_OFV = CMAX_post * WEIGHT_OFV,
+    WEIGHTED_AUC_OFV = AUC_post * WEIGHT_OFV,
+    WEIGHTED_CL_OFV = CL_post * WEIGHT_OFV,
+    WEIGHTED_Vc_OFV = Vc_post * WEIGHT_OFV,
+    WEIGHTED_Q_OFV = Q_post * WEIGHT_OFV,
+    WEIGHTED_Vp_OFV = Vp_post * WEIGHT_OFV)
+
+# Get final prediction by adding the prediction parts of the 4 models
+all_results_10 <- all_results_ens_10 %>%
+  group_by(ID) %>%
+  mutate(
+    WEIGHTED_PREDICTION_CMIN_OFV = sum(WEIGHTED_IPRED_OFV),
+    WEIGHTED_PREDICTION_CMAX_OFV = sum(WEIGHTED_CMAX_OFV),
+    WEIGHTED_PREDICTION_AUC_OFV = sum(WEIGHTED_AUC_OFV),
+    WEIGHTED_PREDICTION_CL_OFV = sum(WEIGHTED_CL_OFV),
+    WEIGHTED_PREDICTION_Vc_OFV = sum(WEIGHTED_Vc_OFV),
+    WEIGHTED_PREDICTION_Q_OFV = sum(WEIGHTED_Q_OFV),
+    WEIGHTED_PREDICTION_Vp_OFV = sum(WEIGHTED_Vp_OFV)) %>%
+  ungroup()
+```
+
+
+```{r averaging-results-10, warning=FALSE, message=FALSE}
+results_averaging_10 <- method_performance(data = all_results_10,
+ comparison_map = comparison_map_averaging)
+
+averaging_10obs <-results_averaging_10$metrics_overall %>%
+  mutate(Method = "Averaging", Obs = 10)
+```
+
+### Single model approach
+
+#### CARLIER
+
+```{r carlier-10, warning=FALSE, message=FALSE}
+test_data_carlier_10 <- all_results_10 %>%
+  dplyr::filter(MODEL=="CARLIER")
+
+results_carlier_10 <- method_performance(data = test_data_carlier_10,
+ comparison_map = comparison_map_single)
+
+carlier_10obs <-results_carlier_10$metrics_overall %>%
+  mutate(Method = "Carlier", Obs = 10)
+```
+
+#### FOURNIER
+
+```{r fournier-10, warning=FALSE, message=FALSE}
+test_data_fournier_10 <- all_results_10 %>%
+  dplyr::filter(MODEL=="FOURNIER")
+
+results_fournier_10 <- method_performance(data = test_data_fournier_10,
+ comparison_map = comparison_map_single)
+
+fournier_10obs <-results_fournier_10$metrics_overall %>%
+  mutate(Method = "Fournier", Obs = 10)
+```
+
+#### RAMBAUD
+
+```{r rambaud-10, warning=FALSE, message=FALSE}
+test_data_rambaud_10 <- all_results_10 %>%
+  dplyr::filter(MODEL=="RAMBAUD")
+
+results_rambaud_10 <- method_performance(data = test_data_rambaud_10,
+ comparison_map = comparison_map_single)
+
+rambaud_10obs <-results_rambaud_10$metrics_overall %>%
+  mutate(Method = "Rambaud", Obs = 10)
+```
+
+
+```{r results-table, warning=FALSE, message=FALSE}
+# Bind together all the results and export them
+Multiple_observations_raw <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/Multiple_observations.csv"))
+
+final_res <- bind_rows(averaging_3obs, carlier_3obs, fournier_3obs, rambaud_3obs, averaging_2obs, carlier_2obs, fournier_2obs, rambaud_2obs, averaging_10obs, carlier_10obs, fournier_10obs, rambaud_10obs, averaging_1obs, carlier_1obs, fournier_1obs, rambaud_1obs)
+
+final_res_fin <- final_res %>%
+  
+  
+  dplyr::filter(.metric == "rmse_relative_to_mean" | .metric == "LLOQ") |> 
+  dplyr::select(-.estimator,-facet_labels,-regimen_id,-MODEL_COHORT,-.metric) %>%
+  rename(Parameter = target,
+         value = .estimate) %>%
+  mutate(Parameter = str_remove(Parameter, "_IND$"))
+
+Multiple_observations <- Multiple_observations_raw %>%
+  filter(!Method %in% c("Averaging", "Carlier", "Fournier", "Rambaud")) %>%
+  bind_rows(final_res_fin)
+
+write.csv(Multiple_observations, here("amoxicillinaposterioripaper/Cross_validation/Mellon/Multiple_observations.csv"), quote = F, row.names = F)
+```
+
+
+```{r param-table-10, warning=FALSE, message=FALSE}
+param_table_10 <- all_results_10 %>%
+  group_by(ID) %>%
+  mutate(CL_Carlier = CL_post[MODEL == "CARLIER"],
+         Vc_Carlier = Vc_post[MODEL == "CARLIER"],
+         CL_Fournier = CL_post[MODEL == "FOURNIER"],
+         Vc_Fournier = Vc_post[MODEL == "FOURNIER"],
+         CL_Rambaud = CL_post[MODEL == "RAMBAUD"],
+         Vc_Rambaud = Vc_post[MODEL == "RAMBAUD"],
+         Q_Carlier = Q_post[MODEL == "CARLIER"],
+         Vp_Carlier = Vp_post[MODEL == "CARLIER"],
+         Q_Fournier = Q_post[MODEL == "FOURNIER"],
+         Vp_Fournier = Vp_post[MODEL == "FOURNIER"],
+         Q_Rambaud = Q_post[MODEL == "RAMBAUD"],
+         Vp_Rambaud = Vp_post[MODEL == "RAMBAUD"],
+         CMIN_Averaging = WEIGHTED_PREDICTION_CMIN_OFV,
+         Cmax_Averaging = WEIGHTED_PREDICTION_CMAX_OFV,
+         AUC_Averaging = WEIGHTED_PREDICTION_AUC_OFV,
+         CL_Averaging = WEIGHTED_PREDICTION_CL_OFV,
+         Vc_Averaging = WEIGHTED_PREDICTION_Vc_OFV,
+         Q_Averaging = WEIGHTED_PREDICTION_Q_OFV,
+         Vp_Averaging = WEIGHTED_PREDICTION_Vp_OFV,
+         AUC_Carlier = AUC_post[MODEL == "CARLIER"],
+         Cmax_Carlier = CMAX_post[MODEL == "CARLIER"],
+         AUC_Fournier = AUC_post[MODEL == "FOURNIER"],
+         Cmax_Fournier = CMAX_post[MODEL == "FOURNIER"],
+         AUC_Rambaud = AUC_post[MODEL == "RAMBAUD"],
+         Cmax_Rambaud = CMAX_post[MODEL == "RAMBAUD"],
+         CMIN_Rambaud = CMIN_post[MODEL == "RAMBAUD"],
+         CMIN_Fournier = CMIN_post[MODEL == "FOURNIER"],
+         CMIN_Carlier = CMIN_post[MODEL == "CARLIER"]) %>%
+  slice(1) %>%
+  ungroup() %>%
+  dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
+  distinct()
+
+write.csv(param_table_10, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_10.csv"), quote = F, row.names = F)
+
+```
+

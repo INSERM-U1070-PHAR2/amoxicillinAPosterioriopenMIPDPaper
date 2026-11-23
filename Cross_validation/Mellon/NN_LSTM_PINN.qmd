@@ -1,0 +1,1417 @@
+---
+bibliography: references.bib
+editor_options: 
+  chunk_output_type: console
+editor: 
+  markdown: 
+    wrap: 72
+format:
+  html:
+    code-fold: true
+---
+
+# Neural network (NN), long-short term memory neural network (LSTM) and physics-informed neural network (PINN) - multiple observations
+
+```{r load-packages}
+#| message: false
+#| warning: false
+library(here)
+library(tidyverse)
+library(tidyr)
+library(ggplot2)
+library(dplyr)
+library(purrr)
+library(pracma) # for the trapezoids to calculate AUC
+library(stringr)
+library(patchwork)
+```
+
+Neural network (NN) is a deep learning algorithm that was conceived to
+imitate the human brain. It is composed of interconnected neurons that
+receive information, process it and pass it down to the next node. Each
+neuron is composed of an equation:
+
+$$
+\sigma \left( \sum_{i=1}^{n} w_i x_i + b \right)
+$$
+
+In the equation above, x stands for the input received by neuron. The
+input layer is composed of the predictors and the output layer of the
+target. Between these two, there are several hidden layers that
+non-linearly transform the data in order to extract higher-level
+features by learning to attribute weights (w) and bias (b). Weights are
+attributed to each of the inputs from the different neurons in the
+precedent layer. Weights can be positive or negative imitating the
+excitation or inhibition in the brain. Bias affects the results, but is
+not directly related to the predictors. In a case where the
+concentration is predicted based on different covariates, bias
+corresponds to the inter-individual variability not explained by these
+covariates. The combination of input with weights and bias is a linear
+transformation. This weighted sum of a neuron's inputs plus a bias is
+transformed using a non-linear activation function ($\sigma$) to produce
+the neuron's output (becoming the next neuron's input). This activation
+function can be trigonometric, like sinus or tangent, but the most
+popular function is the rectified linear unit (ReLU) - ReLU(z) =
+max(0,z) - which keeps positive values unchanged and turns negative ones
+to zero. ReLU is computationally efficient and regularizes the network
+as several neurons' output will be 0. The weights and bias are learnt
+through retro-propagation, meaning that at the output layer the global
+loss (error) is calculated and then moving backwards, the contribution
+of each neuron is calculated to the error, updating weights and bias
+accordingly.
+
+The following hyperparameters need to be determined for an ANN
+
+-   learning rate: a measure of how much the weights of the neural
+    network are updated each time the model is trained. A too low
+    learning rate can lead to being trapped in a local minimum, and a
+    too high learning rate can overshoot the true minimum.
+-   number of epochs: the number of times the algorithm passes through
+    the data
+-   batch size: an epoch can be divided into smaller portions called
+    batches. The model updates its weights after each training batch.
+-   activation function
+-   ANN architecture determined by the number of hidden layers and the
+    number of hidden neurons in each layer
+
+Here, NN is used to directly predict secondary PK parameters.
+
+Among NN architectures, long short-term memory (LSTM) networks are
+specifically designed to learn long-term dependencies in sequential data
+and are therefore well suited for modeling time-dependent outputs such
+as time-concentration profiles. Therefore, LSTM networks are used to
+predict 24 hour time-concentration profiles from which secondary PK
+parameters are deducted.
+
+The generative power of NN can be combined with the interpretability
+ODE-based PK in the form of a PINN. PINNs are adapted to a situation
+where we know the natural laws governing a process (like the PK of a
+molecule) which can complement the sparsity of the data. Although PINNs
+are theoretically well adapted to MIPD, for now, they have not been
+applied to this field.
+
+PINNs add three constraints to an ANN
+
+-   initial condition: in our case, the measured concentration
+-   partial differential equations: in our case, the ODEs describing a
+    two-compartment structural submodel with linear elimination
+-   boundaries: replaced by a loss function for primary PK parameters
+
+A complete time-concentration curve is predicted (with steps of 15
+minutes) from which three secondary PK parameters, $C_{min}$, $C_{max}$,
+and AUC are derived. The four primary PK parameters (CL, VC, Q, VP) are
+also predicted. One neural network predicts primary PK parameters based
+on the seven covariates as predictors. It is trained on the true values
+of CL and Vc, Q and Vp and Q and Vp are set to 0.001 for
+monocompartmental models (*i. e.* Rambaud). These PK parameters are fed
+into an ODE simulator which starts the simulation at yesterday's
+measured concentration. At the same time a second neural network is
+trained. It is a long short-term memory neural network which predicts
+the sequence of concentrations (IPRED). It takes as predictors the
+covariates plus the infusion rate. Two losses are calculated on between
+the result of the ODE simulator and true concentration and between the
+predicted and true values of the primary PK parameters. The two losses
+are scaled to have the same magnitude and the loss weights are tuned.
+The initial condition loss is 0, as it is enforced.
+
+![](images/clipboard-2430504784.png)
+
+A version of PINN without a concentration loss is tested as well, which
+is a neural network predicting primary PK parameters coupled with ODE:
+NN-ODE.
+
+Hyperparameters are tuned using a grid with more than hyperparameter
+combinations and the hyperparameters resulting in the lowest MSE for the
+time-concentration curve are selected. The number of epochs is
+determined based on the stopping criteria that the loss function does
+not decrease at least 0.01 for three consecutive epochs.
+
+## NN
+
+### 1 observation
+
+```{r nn-1obs, warning=FALSE, message=FALSE}
+set.seed(1991)
+
+here::i_am("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_LSTM_PINN.qmd")
+
+NN_predictions1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_predictions_1.csv")) %>%
+  distinct()
+
+AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"))
+
+orig_NN_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, MODEL_COHORT, CREAT, AGE, SEX, WT, BURN, ICU, OBESE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_predictions1, by = "ID") %>%
+  filter(MODEL_COHORT == "MELLON") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+mean_AUC <- mean(orig_NN_1$AUC_IND)
+mean_CMAX <- mean(orig_NN_1$CMAX_IND)
+mean_CMIN <- mean(orig_NN_1$CMIN_IND)
+mean_CL <- mean(AMOX_CMAX_VALID_inter_PopPK$CL)
+mean_Vc <- mean(AMOX_CMAX_VALID_inter_PopPK$Vc)
+mean_Q <- mean(AMOX_CMAX_VALID_inter_PopPK$Q)
+mean_Vp <- mean(AMOX_CMAX_VALID_inter_PopPK$Vp)
+
+final_metrics_NN_1_raw <- orig_NN_1 %>%
+  summarise(
+    RMSE_CMIN = sqrt(mean((pred_CMIN_IND[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((pred_CMAX_IND - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((pred_AUC_IND - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_NN_1_raw <- final_metrics_NN_1_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_NN_1 <- orig_NN_1 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(pred_CMIN_IND < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_NN_1 <- bind_rows(final_metrics_NN_1_raw, lloq_metrics_NN_1) %>%
+  mutate(Method = "NN", Obs = 1)
+
+print(final_metrics_NN_1, n = Inf, width = Inf)
+
+NN_distribution <- orig_NN_1 %>%
+  rename(Cmax_NN = pred_CMAX_IND, CMIN_NN = pred_CMIN_IND, AUC_NN = pred_AUC_IND, AUC_True = AUC_IND, CMIN_True = CMIN_IND, Cmax_True = CMAX_IND, CL_True = CL, Vc_True = Vc, Q_True = Q, Vp_True = Vp) %>%
+  dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
+
+# Add parameter distribution to the table
+param_distribution <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_1.csv"))
+
+param_distribution_NN <- param_distribution %>%
+   dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
+  left_join(NN_distribution, by = "ID") %>%
+  distinct()
+```
+
+### 2 observations
+
+```{r nn-2obs, warning=FALSE, message=FALSE}
+NN_predictions1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_predictions_2.csv")) %>%
+  distinct()
+
+orig_NN_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, SEX, WT, BURN, ICU, OBESE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_predictions1, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_NN_2_raw <- orig_NN_2 %>%
+  summarise(
+    RMSE_CMIN = sqrt(mean((pred_CMIN_IND[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((pred_CMAX_IND - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((pred_AUC_IND - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_NN_2_raw <- final_metrics_NN_2_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_NN_2 <- orig_NN_2 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(pred_CMIN_IND < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_NN_2 <- bind_rows(final_metrics_NN_2_raw, lloq_metrics_NN_2) %>%
+  mutate(Method = "NN", Obs = 2)
+
+print(final_metrics_NN_2)
+
+NN_distribution_2 <- orig_NN_2 %>%
+  rename(Cmax_NN = pred_CMAX_IND, CMIN_NN = pred_CMIN_IND, AUC_NN = pred_AUC_IND, AUC_True = AUC_IND, CMIN_True = CMIN_IND, Cmax_True = CMAX_IND, CL_True = CL, Vc_True = Vc, Q_True = Q, Vp_True = Vp) %>%
+  dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
+
+# Add parameter distribution to the table
+param_distribution_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_2.csv"))
+
+param_distribution_NN_2 <- param_distribution_2 %>%
+  dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
+  left_join(NN_distribution_2, by = "ID") %>%
+  distinct()
+```
+
+### 3 observations
+
+```{r nn-3obs, warning=FALSE, message=FALSE}
+NN_predictions3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_predictions_3.csv")) %>%
+  distinct()
+
+orig_NN_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, SEX, WT, BURN, ICU, OBESE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_predictions3, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_NN_3_raw <- orig_NN_3 %>%
+  summarise(
+    RMSE_CMIN = sqrt(mean((pred_CMIN_IND[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((pred_CMAX_IND - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((pred_AUC_IND - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_NN_3_raw <- final_metrics_NN_3_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_NN_3 <- orig_NN_3 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(pred_CMIN_IND < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_NN_3 <- bind_rows(final_metrics_NN_3_raw, lloq_metrics_NN_3) %>%
+  mutate(Method = "NN", Obs = 3)
+
+print(final_metrics_NN_3)
+
+NN_distribution_3 <- orig_NN_3 %>%
+  rename(Cmax_NN = pred_CMAX_IND, CMIN_NN = pred_CMIN_IND, AUC_NN = pred_AUC_IND, AUC_True = AUC_IND, CMIN_True = CMIN_IND, Cmax_True = CMAX_IND, CL_True = CL, Vc_True = Vc, Q_True = Q, Vp_True = Vp) %>%
+  dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
+
+# Add parameter distribution to the table
+param_distribution_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_3.csv"))
+
+param_distribution_NN_3 <- param_distribution_3 %>%
+  dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
+  left_join(NN_distribution_3, by = "ID") %>%
+  distinct()
+```
+
+### 10 observations
+
+```{r nn-10obs, warning=FALSE, message=FALSE}
+NN_predictions10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_predictions_10.csv")) %>%
+  distinct()
+
+orig_NN_10 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, SEX, WT, BURN, ICU, OBESE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_predictions10, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_NN_10_raw <- orig_NN_10 %>%
+  summarise(
+    RMSE_CMIN = sqrt(mean((pred_CMIN_IND[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((pred_CMAX_IND - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((pred_AUC_IND - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_NN_10_raw <- final_metrics_NN_10_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_NN_10 <- orig_NN_10 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(pred_CMIN_IND < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_NN_10 <- bind_rows(final_metrics_NN_10_raw, lloq_metrics_NN_10) %>%
+  mutate(Method = "NN", Obs = 10)
+
+print(final_metrics_NN_10)
+
+NN_distribution_10 <- orig_NN_10 %>%
+  rename(Cmax_NN = pred_CMAX_IND, CMIN_NN = pred_CMIN_IND, AUC_NN = pred_AUC_IND, AUC_True = AUC_IND, CMIN_True = CMIN_IND, Cmax_True = CMAX_IND, CL_True = CL, Vc_True = Vc, Q_True = Q, Vp_True = Vp) %>%
+  dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
+
+# Add parameter distribution to the table
+param_distribution_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_10.csv"))
+
+param_distribution_NN_10 <- param_distribution_10 %>%
+  dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
+  left_join(NN_distribution_10, by = "ID") %>%
+  distinct()
+```
+
+## PINN
+
+### 1 observation
+
+```{r pinn-1obs, warning=FALSE, message=FALSE}
+PINN_predictions1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/PINN_1.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_1 <- PINN_predictions1 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+AMOX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"))
+
+orig_PINN_1 <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_1, by = "ID")
+
+final_metrics_PINN_1_raw <- orig_PINN_1 %>%
+  filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_1_raw <- final_metrics_PINN_1_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_1 <- orig_PINN_1 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_1 <- bind_rows(final_metrics_PINN_1_raw, lloq_metrics_PINN_1) %>%
+  mutate(Method = "PINN", Obs = 1)
+
+print(final_metrics_PINN_1, n = Inf, width = Inf)
+
+PINN_distribution <- orig_PINN_1 %>%
+  rename(Cmax_PINN = CMAX_PRED, CMIN_PINN = CMIN_PRED, AUC_PINN = AUC_PRED, Vc_PINN = Vc_PRED, CL_PINN = CL_PRED, Q_PINN = Q_PRED, Vp_PINN = Vp_PRED) %>%
+  dplyr::select(ID, Cmax_PINN, CMIN_PINN, AUC_PINN, CL_PINN, Vc_PINN, Q_PINN, Vp_PINN)
+
+# Add parameter distribution to the table
+param_distribution_PINN <- param_distribution_NN %>%
+  dplyr::select(-any_of(c( "Cmax_PINN", "CMIN_PINN", "AUC_PINN", "CL_PINN", "Vc_PINN", "Q_PINN", "Vp_PINN"))) %>%
+  left_join(PINN_distribution, by = "ID") %>%
+  distinct()
+```
+
+### 2 observations
+
+```{r pinn-2obs, warning=FALSE, message=FALSE}
+PINN_predictions2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/PINN_2.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_2 <- PINN_predictions2 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+orig_PINN_2 <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_2, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_PINN_2_raw <- orig_PINN_2 %>%
+  filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_2_raw <- final_metrics_PINN_2_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_2 <- orig_PINN_2 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_2 <- bind_rows(final_metrics_PINN_2_raw, lloq_metrics_PINN_2) %>%
+  mutate(Method = "PINN", Obs = 2)
+
+print(final_metrics_PINN_2, n = Inf, width = Inf)
+
+PINN_distribution_2 <- orig_PINN_2 %>%
+  rename(Cmax_PINN = CMAX_PRED, CMIN_PINN = CMIN_PRED, AUC_PINN = AUC_PRED, CL_PINN = CL_PRED, Vc_PINN = Vc_PRED, Q_PINN = Q_PRED, Vp_PINN = Vp_PRED) %>%
+  dplyr::select(ID, Cmax_PINN, CMIN_PINN, AUC_PINN, CL_PINN, Vc_PINN, Q_PINN, Vp_PINN)
+
+# Add parameter distribution to the table
+param_distribution_PINN_2 <- param_distribution_NN_2 %>%
+  dplyr::select(-any_of(c( "Cmax_PINN", "CMIN_PINN", "AUC_PINN", "CL_PINN", "Vc_PINN", "Q_PINN", "Vp_PINN"))) %>%
+  left_join(PINN_distribution_2, by = "ID") %>%
+  distinct()
+```
+
+### 3 observations
+
+```{r pinn-3obs, warning=FALSE, message=FALSE}
+PINN_predictions3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/PINN_3.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_3 <- PINN_predictions3 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+orig_PINN_3 <- AMOX_VALID_inter_PopPK %>%
+
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_3, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_PINN_3_raw <- orig_PINN_3 %>%
+  filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_3_raw <- final_metrics_PINN_3_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_3 <- orig_PINN_3 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_3 <- bind_rows(final_metrics_PINN_3_raw, lloq_metrics_PINN_3) %>%
+  mutate(Method = "PINN", Obs = 3)
+
+print(final_metrics_PINN_3, n = Inf, width = Inf)
+
+PINN_distribution_3 <- orig_PINN_3 %>%
+  rename(Cmax_PINN = CMAX_PRED, CMIN_PINN = CMIN_PRED, AUC_PINN = AUC_PRED, CL_PINN = CL_PRED, Vc_PINN = Vc_PRED, Q_PINN = Q_PRED, Vp_PINN = Vp_PRED) %>%
+  dplyr::select(ID, Cmax_PINN, CMIN_PINN, AUC_PINN, CL_PINN, Vc_PINN, Q_PINN, Vp_PINN)
+
+# Add parameter distribution to the table
+param_distribution_PINN_3 <- param_distribution_NN_3 %>%
+  dplyr::select(-any_of(c( "Cmax_PINN", "CMIN_PINN", "AUC_PINN", "CL_PINN", "Vc_PINN", "Q_PINN", "Vp_PINN"))) %>%
+  left_join(PINN_distribution_3, by = "ID") %>%
+  distinct()
+```
+
+### 10 observations
+
+```{r pinn-10obs, warning=FALSE, message=FALSE}
+PINN_predictions10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/PINN_10.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_10 <- PINN_predictions10 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+orig_PINN_10 <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_10, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_PINN_10_raw <- orig_PINN_10 %>%
+   filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_10_raw <- final_metrics_PINN_10_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_10 <- orig_PINN_10 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_10 <- bind_rows(final_metrics_PINN_10_raw, lloq_metrics_PINN_10) %>%
+  mutate(Method = "PINN", Obs = 10)
+
+print(final_metrics_PINN_10, n = Inf, width = Inf)
+
+PINN_distribution_10 <- orig_PINN_10 %>%
+  rename(Cmax_PINN = CMAX_PRED, CMIN_PINN = CMIN_PRED, AUC_PINN = AUC_PRED, CL_PINN = CL_PRED, Vc_PINN = Vc_PRED, Q_PINN = Q_PRED, Vp_PINN = Vp_PRED) %>%
+  dplyr::select(ID, Cmax_PINN, CMIN_PINN, AUC_PINN, CL_PINN, Vc_PINN, Q_PINN, Vp_PINN)
+
+# Add parameter distribution to the table
+param_distribution_PINN_10 <- param_distribution_NN_10 %>%
+  dplyr::select(-any_of(c( "Cmax_PINN", "CMIN_PINN", "AUC_PINN", "CL_PINN", "Vc_PINN", "Q_PINN", "Vp_PINN"))) %>%
+  left_join(PINN_distribution_3, by = "ID") %>%
+  distinct()
+```
+
+
+## LSTM
+
+### 1 observation
+
+```{r lstm-1obs, warning=FALSE, message=FALSE}
+LSTM_predictions_1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/LSTM_1.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_LSTM_1 <- LSTM_predictions_1 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED),
+    CMAX_PRED  = max(IPRED_PRED, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(IPRED_PRED),
+    TOVERMIC_PRED   = mean(IPRED_PRED > 16, na.rm = TRUE) * 100) %>%
+  ungroup()
+
+orig_LSTM_1 <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_1, by = "ID")
+
+final_metrics_LSTM_1_raw <- orig_LSTM_1 %>%
+  filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_LSTM_1_raw <- final_metrics_LSTM_1_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_LSTM_1 <- orig_LSTM_1 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_LSTM_1 <- bind_rows(final_metrics_LSTM_1_raw, lloq_metrics_LSTM_1) %>%
+  mutate(Method = "LSTM", Obs = 1)
+
+print(final_metrics_LSTM_1, n = Inf, width = Inf)
+
+LSTM_distribution <- orig_LSTM_1 %>%
+  rename(Cmax_LSTM = CMAX_PRED, CMIN_LSTM = CMIN_PRED, AUC_LSTM = AUC_PRED) %>%
+  dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
+
+# Add parameter distribution to the table
+param_distribution_LSTM <- param_distribution_PINN %>%
+  dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
+  left_join(LSTM_distribution, by = "ID") %>%
+  distinct()
+```
+
+### 2 observations
+
+```{r lstm-2obs, warning=FALSE, message=FALSE}
+LSTM_predictions_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/LSTM_2.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_LSTM_2 <- LSTM_predictions_2 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED),
+    CMAX_PRED  = max(IPRED_PRED, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(IPRED_PRED),
+    TOVERMIC_PRED   = mean(IPRED_PRED > 16, na.rm = TRUE) * 100) %>%
+  ungroup()
+
+orig_LSTM_2 <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_2, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_LSTM_2_raw <- orig_LSTM_2 %>%
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_LSTM_2_raw <- final_metrics_LSTM_2_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_LSTM_2 <- orig_LSTM_2 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_LSTM_2 <- bind_rows(final_metrics_LSTM_2_raw, lloq_metrics_LSTM_2) %>%
+  mutate(Method = "LSTM", Obs = 2)
+
+print(final_metrics_LSTM_2, n = Inf, width = Inf)
+
+LSTM_distribution_2 <- orig_LSTM_2 %>%
+  rename(Cmax_LSTM = CMAX_PRED, CMIN_LSTM = CMIN_PRED, AUC_LSTM = AUC_PRED) %>%
+  dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
+
+# Add parameter distribution to the table
+param_distribution_LSTM_2 <- param_distribution_PINN_2 %>%
+  dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
+  left_join(LSTM_distribution_2, by = "ID") %>%
+  distinct()
+```
+
+### 3 observations
+
+```{r lstm-3obs, warning=FALSE, message=FALSE}
+LSTM_predictions_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/LSTM_3.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_LSTM_3 <- LSTM_predictions_3 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED),
+    CMAX_PRED  = max(IPRED_PRED, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(IPRED_PRED),
+    TOVERMIC_PRED   = mean(IPRED_PRED > 16, na.rm = TRUE) * 100) %>%
+  ungroup()
+
+orig_LSTM_3 <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_3, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_LSTM_3_raw <- orig_LSTM_3 %>%
+    summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_LSTM_3_raw <- final_metrics_LSTM_3_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_LSTM_3 <- orig_LSTM_3 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_LSTM_3 <- bind_rows(final_metrics_LSTM_3_raw, lloq_metrics_LSTM_3) %>%
+  mutate(Method = "LSTM", Obs = 3)
+
+print(final_metrics_LSTM_3, n = Inf, width = Inf)
+
+LSTM_distribution_3 <- orig_LSTM_3 %>%
+  rename(Cmax_LSTM = CMAX_PRED, CMIN_LSTM = CMIN_PRED, AUC_LSTM = AUC_PRED) %>%
+  dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
+
+# Add parameter distribution to the table
+param_distribution_LSTM_3 <- param_distribution_PINN_3 %>%
+  dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
+  left_join(LSTM_distribution_3, by = "ID") %>%
+  distinct()
+```
+
+### 10 observations
+
+```{r lstm-10obs, warning=FALSE, message=FALSE}
+LSTM_predictions_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/LSTM_10.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_LSTM_10 <- LSTM_predictions_10 %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED),
+    CMAX_PRED  = max(IPRED_PRED, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(IPRED_PRED),
+    TOVERMIC_PRED   = mean(IPRED_PRED > 16, na.rm = TRUE) * 100) %>%
+  ungroup()
+
+orig_LSTM_10 <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_10, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_LSTM_10_raw <- orig_LSTM_10 %>%
+    summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100)
+
+final_metrics_LSTM_10_raw <- final_metrics_LSTM_10_raw %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_LSTM_10 <- orig_LSTM_10 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_LSTM_10 <- bind_rows(final_metrics_LSTM_10_raw, lloq_metrics_LSTM_10) %>%
+  mutate(Method = "LSTM", Obs = 10)
+
+print(final_metrics_LSTM_10, n = Inf, width = Inf)
+
+LSTM_distribution_10 <- orig_LSTM_10 %>%
+  rename(Cmax_LSTM = CMAX_PRED, CMIN_LSTM = CMIN_PRED, AUC_LSTM = AUC_PRED) %>%
+  dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
+
+# Add parameter distribution to the table
+param_distribution_LSTM_10 <- param_distribution_PINN_10 %>%
+  dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
+  left_join(LSTM_distribution_10, by = "ID") %>%
+  distinct()
+```
+
+## PINN without the data loss = NN-ODE
+
+### 1 observation
+
+```{r pinn-1obs-theta, warning=FALSE, message=FALSE}
+PINN_predictions1_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_ODE_1.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_1_theta <- PINN_predictions1_theta %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+orig_PINN_1_theta <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_1_theta, by = "ID")
+
+final_metrics_PINN_1_raw_theta <- orig_PINN_1_theta %>%
+  filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_1_raw_theta <- final_metrics_PINN_1_raw_theta %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_1_theta <- orig_PINN_1_theta %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_1_theta <- bind_rows(final_metrics_PINN_1_raw_theta, lloq_metrics_PINN_1_theta) %>%
+  mutate(Method = "NN_ODE", Obs = 1)
+
+print(final_metrics_PINN_1_theta, n = Inf, width = Inf)
+
+NN_ODE_distribution <- orig_PINN_1_theta %>%
+  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, Vc_NN_ODE = Vc_PRED, CL_NN_ODE = CL_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
+  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Q_NN_ODE, Vp_NN_ODE)
+
+# Add parameter distribution to the table
+param_distribution_all <- param_distribution_LSTM %>%
+  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
+  left_join(NN_ODE_distribution, by = "ID") %>%
+  distinct()
+
+write.csv(param_distribution_all, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_1.csv"), quote = F, row.names = F)
+```
+
+### 2 observations
+
+```{r pinn-2obs-theta, warning=FALSE, message=FALSE}
+PINN_predictions2_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_ODE_2.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_2_theta <- PINN_predictions2_theta %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+orig_PINN_2_theta <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_2_theta, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_PINN_2_raw_theta <- orig_PINN_2_theta %>%
+   filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_2_raw_theta <- final_metrics_PINN_2_raw_theta %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_2_theta <- orig_PINN_2_theta %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_2_theta <- bind_rows(final_metrics_PINN_2_raw_theta, lloq_metrics_PINN_2_theta) %>%
+  mutate(Method = "NN_ODE", Obs = 2)
+
+print(final_metrics_PINN_2_theta, n = Inf, width = Inf)
+
+NN_ODE_distribution_2 <- orig_PINN_2_theta %>%
+  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, CL_NN_ODE = CL_PRED, Vc_NN_ODE = Vc_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
+  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Vp_NN_ODE, Q_NN_ODE)
+
+# Add parameter distribution to the table
+param_distribution_all_2 <- param_distribution_LSTM_2 %>%
+  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
+  left_join(NN_ODE_distribution_2, by = "ID") %>%
+  distinct()
+
+write.csv(param_distribution_all_2, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_2.csv"), quote = F, row.names = F)
+```
+
+### 3 observations
+
+```{r pinn-3obs-theta, warning=FALSE, message=FALSE}
+PINN_predictions3_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_ODE_3.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_3_theta <- PINN_predictions3_theta %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+orig_PINN_3_theta <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_3_theta, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_PINN_3_raw_theta <- orig_PINN_3_theta %>%
+   filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_3_raw_theta <- final_metrics_PINN_3_raw_theta %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_3_theta <- orig_PINN_3_theta %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_3_theta <- bind_rows(final_metrics_PINN_3_raw_theta, lloq_metrics_PINN_3_theta) %>%
+  mutate(Method = "NN_ODE", Obs = 3)
+
+print(final_metrics_PINN_3_theta, n = Inf, width = Inf)
+
+NN_ODE_distribution_3 <- orig_PINN_3_theta %>%
+  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, CL_NN_ODE = CL_PRED, Vc_NN_ODE = Vc_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
+  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Vp_NN_ODE, Q_NN_ODE)
+
+# Add parameter distribution to the table
+param_distribution_all_3 <- param_distribution_LSTM_3 %>%
+  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
+  left_join(NN_ODE_distribution_3, by = "ID") %>%
+  distinct()
+
+write.csv(param_distribution_all_3, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_3.csv"), quote = F, row.names = F)
+```
+
+### 10 observations
+
+```{r pinn-10obs-theta, warning=FALSE, message=FALSE}
+PINN_predictions10_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/NN_ODE_10.csv"))
+
+# Calculate secondary PK parameters
+secondary_PK_PINN_10_theta <- PINN_predictions10_theta %>%
+  group_by(ID) %>%
+  summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS),
+    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
+    CMIN_PRED  = dplyr::last(C_PHYS),
+    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
+    CL_PRED = first(CL_pred),
+    Vc_PRED = first(Vc_pred),
+    Q_PRED = first(Q_pred),
+    Vp_PRED = first(Vp_pred)) %>%
+  ungroup()
+
+orig_PINN_10_theta <- AMOX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_10_theta, by = "ID") %>%
+  filter(ID < 10000) # Remove the four typical subjects
+
+final_metrics_PINN_10_raw_theta <- orig_PINN_10_theta %>%
+   filter(ID < 10000) %>%  # Remove the four typical subjects
+  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
+    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
+    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
+    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
+    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
+    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
+    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
+
+final_metrics_PINN_10_raw_theta <- final_metrics_PINN_10_raw_theta %>%
+  pivot_longer(
+    cols = starts_with("RMSE_"),
+    names_to = "Parameter",
+    names_prefix = "RMSE_",
+    values_to = "value")
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_PINN_10_theta <- orig_PINN_10_theta %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_PINN_10_theta <- bind_rows(final_metrics_PINN_10_raw_theta, lloq_metrics_PINN_10_theta) %>%
+  mutate(Method = "NN_ODE", Obs = 10)
+
+print(final_metrics_PINN_10_theta, n = Inf, width = Inf)
+
+NN_ODE_distribution_10 <- orig_PINN_10_theta %>%
+  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, CL_NN_ODE = CL_PRED, Vc_NN_ODE = Vc_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
+  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Vp_NN_ODE, Q_NN_ODE)
+
+# Add parameter distribution to the table
+param_distribution_all_10 <- param_distribution_LSTM_10 %>%
+  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
+  left_join(NN_ODE_distribution_10, by = "ID") %>%
+  distinct()
+
+write.csv(param_distribution_all_10, here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_10.csv"), quote = F, row.names = F)
+```
+
+
+```{r results-table-nn-lstm-pinn, warning=FALSE, message=FALSE}
+# Bind together all the results and export them
+MIP_raw <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/Multiple_observations.csv"))
+
+final_res <- bind_rows(final_metrics_NN_3, final_metrics_NN_10, final_metrics_PINN_3, final_metrics_PINN_10, final_metrics_LSTM_3, final_metrics_NN_2, final_metrics_PINN_2, final_metrics_LSTM_2, final_metrics_NN_1, final_metrics_PINN_1, final_metrics_LSTM_1, final_metrics_LSTM_10, final_metrics_PINN_1_theta, final_metrics_PINN_2_theta, final_metrics_PINN_3_theta, final_metrics_PINN_10_theta)
+
+MIP <- MIP_raw %>%
+  filter(!Method %in% c("NN", "PINN", "LSTM", "NN_ODE")) %>%
+  bind_rows(final_res)
+
+write.csv(MIP, "Multiple_observations.csv", quote = F, row.names = F)
+```
+
+```{r cl-vc-plot, warning=FALSE, message=FALSE}
+method_colors <- c(
+  Carlier = "blue",
+  Fournier = "cyan3",
+  Rambaud = "#619cff",
+  Averaging = "darkmagenta",
+  XGBoost = "darkslategray",
+  NN  = "#F37735",
+  LSTM  = "darkorange4",
+  PINN  = "#A91A27",
+  NN_ODE = "darksalmon",
+  True = "chartreuse4")
+
+```
+
+The half-life is calculated as follows
+
+$$
+K_{10} = \frac{CL}{V_c}
+$$
+
+$$
+K_{12} = \frac{Q}{V_c}
+$$
+
+$$
+K_{21} = \frac{Q}{V_p}
+$$
+
+$$
+L_2 = \frac{ \left( K_{10} + K_{12} + K_{21} \right) - 
+\sqrt{ \left( K_{10} + K_{12} + K_{21} \right)^2 - 4 K_{10} K_{21} } }{2}
+$$ $$
+t_{1/2} = \frac{ln(2)}{L_2}
+$$
+
+```{r boxplots, warning=FALSE, message=FALSE}
+method_order <- c(
+  "Carlier","Fournier","Rambaud",
+  "Averaging",
+  "XGBoost",
+  "RF",
+  "NN",
+  "LSTM",
+  "PINN",
+  "NN_ODE")
+
+
+prepare_ratio_data <- function(data, prefix) {
+
+  true_col <- paste0(prefix, "_True")
+
+  # Remove LLOQ for CMIN
+   if (prefix == "CMIN") {
+     data <- data %>%
+       filter(.data[[true_col]] >= 0.5)
+   }
+  
+   if (prefix == "Q"|prefix == "Vp") {
+    data <- data %>%
+      filter(.data$MODEL_COHORT != "RAMBAUD")
+  }
+
+  data %>%
+    #dplyr::select(-matches("(Carlier|Fournier|Mellon|Rambaud)$")) %>%
+    dplyr::select(ID, CRCL_cat, MODEL_COHORT, all_of(true_col), starts_with(paste0(prefix, "_"))) %>%
+    pivot_longer(
+      cols = -c(ID, CRCL_cat, MODEL_COHORT, all_of(true_col)),
+      names_to = "variable",
+      values_to = "value"
+    ) %>%
+    mutate(
+      method = str_remove(variable, paste0(prefix, "_")),
+      ratio  = value / .data[[true_col]],
+      method = factor(method, levels = method_order))
+}
+
+plot_ratio_boxplot <- function(data, title) {
+
+  ggplot(data, aes(x = method, y = ratio, fill = method)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.8) +
+    geom_hline(yintercept = 0.8, linetype = "dashed", colour = "black", size = 1.1) +
+    geom_hline(yintercept = 1.25, linetype = "dashed", colour = "black", size = 1.1) +
+    scale_fill_manual(values = method_colors) +
+    coord_cartesian(ylim = c(0, 8)) +
+    labs(
+      x = element_blank(),
+      y = "Predicted/observed",
+      title = title) +
+    theme_bw() +
+    theme(
+      legend.position = "none",
+      title = element_text(size = 12),
+      axis.text.x = element_text(angle = 45, hjust = 1))
+}
+
+auc_data  <- prepare_ratio_data(param_distribution_all, "AUC")
+cmin_data <- prepare_ratio_data(param_distribution_all, "CMIN")
+cmax_data <- prepare_ratio_data(param_distribution_all, "Cmax")
+cl_data   <- prepare_ratio_data(param_distribution_all, "CL")
+vc_data   <- prepare_ratio_data(param_distribution_all, "Vc")
+q_data   <- prepare_ratio_data(param_distribution_all, "Q")
+vp_data   <- prepare_ratio_data(param_distribution_all, "Vp")
+
+# Prepare datasat with CL, Vc, Q, and Vp to calculate half-life
+cl_data_hl <- cl_data %>% rename(CL_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+vc_data_hl <- vc_data %>% rename(Vc_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+q_data_hl <- q_data %>% rename(Q_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+vp_data_hl <- vp_data %>% rename(Vp_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+
+half_life_data1 <- merge(cl_data_hl, vc_data_hl,
+                        by = c("ID", "CRCL_cat", "MODEL_COHORT", "method"))
+
+half_life_data2 <- merge(half_life_data1, q_data_hl,
+                        by = c("ID", "CRCL_cat", "MODEL_COHORT", "method"))
+
+half_life_data3 <- merge(half_life_data2, vp_data_hl,
+                        by = c("ID", "CRCL_cat", "MODEL_COHORT", "method"))
+
+# Calculate half-life
+half_life_data <- half_life_data3 %>%
+  #filter(!method %in% c("Carlier", "Fournier", "Mellon", "Rambaud")) %>%
+  mutate(K10_pred = CL_pred/Vc_pred,
+    K12_pred = Q_pred/Vc_pred,
+    K21_pred = Q_pred/Vp_pred,
+    L2_pred = ((K10_pred+K12_pred+K21_pred)-((K10_pred+K12_pred+K21_pred)**2-4*K10_pred*K21_pred)**0.5)/2,
+    value = 0.693 / L2_pred) %>%
+  mutate(K10_True = CL_True/Vc_True,
+    K12_True = Q_True/Vc_True,
+    K21_True = Q_True/Vp_True,
+    L2_True = ((K10_True+K12_True+K21_True)-((K10_True+K12_True+K21_True)**2-4*K10_True*K21_True)**0.5)/2,
+    T12_True = 0.693 / L2_True) %>%
+  dplyr::select(ID, CRCL_cat, MODEL_COHORT, T12_True, value, method) %>%
+  mutate(ratio = value / T12_True,
+         variable = paste0("T12_", method))
+
+plot_auc  <- plot_ratio_boxplot(auc_data,  "AUC")
+plot_cmin <- plot_ratio_boxplot(cmin_data, "Cmin") + labs(title = expression(C[min]))
+plot_cmax <- plot_ratio_boxplot(cmax_data, "Cmax") + labs(title = expression(C[max]))
+plot_cl   <- plot_ratio_boxplot(cl_data,   "Clearance")
+plot_vc   <- plot_ratio_boxplot(vc_data,   "Central volume")
+plot_q   <- plot_ratio_boxplot(q_data,   "Intercomp. clearance")
+plot_vp   <- plot_ratio_boxplot(vp_data,   "Peripheral volume")
+plot_t12   <- plot_ratio_boxplot(half_life_data,   "Half-life")
+
+plot_auc
+plot_cmin
+plot_cmax
+plot_cl
+plot_vc
+plot_q
+plot_vp
+plot_t12 
+
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/AUC_boxplots.jpg"), plot = plot_auc, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CMIN_boxplots.jpg"), plot = plot_cmin, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CMAX_boxplots.jpg"), plot = plot_cmax, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CL_boxplots.jpg"), plot = plot_cl, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/VC_boxplots.jpg"), plot = plot_vc, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/Q_boxplots.jpg"), plot = plot_q, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/VP_boxplots.jpg"), plot = plot_vp, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/T12_boxplots.jpg"), plot = plot_t12, width = 9, height = 6, units = "in", dpi = 600)
+
+combined_plot <-
+  (plot_auc  | plot_cmin) /
+  (plot_cmax | plot_cl)   /
+  (plot_vc   | plot_q)    /
+  (plot_vp   | plot_t12) + 
+  plot_annotation(
+    title = "1 trough TDM-concentration",
+    theme = theme(
+      plot.title = element_text(
+        size = 15)))
+
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/Boxplots_combined_1obs.jpg"), plot = combined_plot, width = 5, height = 12, units = "in", dpi = 600)
+
+# Stratification based on CRCL category
+plot_auc_crcl <- plot_ratio_boxplot(auc_data, "AUC") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+plot_cmin_crcl <- plot_ratio_boxplot(cmin_data, "Cmin") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+plot_cmax_crcl <- plot_ratio_boxplot(cmax_data, "Cmax") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+plot_cl_crcl   <- plot_ratio_boxplot(cl_data,   "Clearance") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+plot_vc_crcl   <- plot_ratio_boxplot(vc_data,   "Central volume") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+plot_q_crcl   <- plot_ratio_boxplot(q_data,   "Intercomp. clearance") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+plot_vp_crcl   <- plot_ratio_boxplot(vp_data,   "Peripheral volume") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+plot_t12_crcl   <- plot_ratio_boxplot(half_life_data,   "Half-life") +
+  facet_wrap(~ CRCL_cat, ncol = 1)
+
+plot_auc_crcl
+plot_cmin_crcl
+plot_cmax_crcl
+plot_cl_crcl
+plot_vc_crcl
+plot_q_crcl
+plot_vp_crcl
+plot_t12_crcl
+
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/AUC_boxplots_crcl.jpg"), plot = plot_auc_crcl, width = 6, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CMIN_boxplots_crcl.jpg"), plot = plot_cmin_crcl, width = 6, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CMAX_boxplots_crcl.jpg"), plot = plot_cmax_crcl, width = 6, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CL_boxplots_crcl.jpg"), plot = plot_cl_crcl, width = 6, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/VC_boxplots_crcl.jpg"), plot = plot_vc_crcl, width = 6, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/Q_boxplots_crcl.jpg"), plot = plot_q_crcl, width = 6, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/VP_boxplots_crcl.jpg"), plot = plot_vp_crcl, width = 6, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/T12_boxplots_crcl.jpg"), plot = plot_t12_crcl, width = 6, height = 12, units = "in", dpi = 600)
+```
+
+Boxplots for 2 observations:
+
+```{r boxplots-2-obs, warning=FALSE, message=FALSE}
+auc_data_2  <- prepare_ratio_data(param_distribution_all_2, "AUC")
+cmin_data_2 <- prepare_ratio_data(param_distribution_all_2, "CMIN")
+cmax_data_2 <- prepare_ratio_data(param_distribution_all_2, "Cmax")
+cl_data_2   <- prepare_ratio_data(param_distribution_all_2, "CL")
+vc_data_2   <- prepare_ratio_data(param_distribution_all_2, "Vc")
+q_data_2   <- prepare_ratio_data(param_distribution_all_2, "Q")
+vp_data_2   <- prepare_ratio_data(param_distribution_all_2, "Vp")
+
+# Prepare datasat with CL, Vc, Q, and Vp to calculate half-life
+cl_data_hl_2 <- cl_data_2 %>% rename(CL_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+vc_data_hl_2 <- vc_data_2 %>% rename(Vc_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+q_data_hl_2 <- q_data_2 %>% rename(Q_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+vp_data_hl_2 <- vp_data_2 %>% rename(Vp_pred = value) %>% dplyr::select(-starts_with("variable"), -starts_with("ratio"))
+
+half_life_data4 <- merge(cl_data_hl_2, vc_data_hl_2,
+                        by = c("ID", "CRCL_cat", "MODEL_COHORT", "method"))
+
+half_life_data5 <- merge(half_life_data4, q_data_hl_2,
+                        by = c("ID", "CRCL_cat", "MODEL_COHORT", "method"))
+
+half_life_data6 <- merge(half_life_data5, vp_data_hl_2,
+                        by = c("ID", "CRCL_cat", "MODEL_COHORT", "method"))
+
+# Calculate half-life
+half_life_data_2 <- half_life_data6 %>%
+  mutate(K10_pred = CL_pred/Vc_pred,
+    K12_pred = Q_pred/Vc_pred,
+    K21_pred = Q_pred/Vp_pred,
+    L2_pred = ((K10_pred+K12_pred+K21_pred)-((K10_pred+K12_pred+K21_pred)**2-4*K10_pred*K21_pred)**0.5)/2,
+    value = 0.693 / L2_pred) %>%
+  mutate(K10_True = CL_True/Vc_True,
+    K12_True = Q_True/Vc_True,
+    K21_True = Q_True/Vp_True,
+    L2_True = ((K10_True+K12_True+K21_True)-((K10_True+K12_True+K21_True)**2-4*K10_True*K21_True)**0.5)/2,
+    T12_True = 0.693 / L2_True) %>%
+  dplyr::select(ID, CRCL_cat, MODEL_COHORT, T12_True, value, method) %>%
+  mutate(ratio = value / T12_True,
+         variable = paste0("T12_", method))
+
+plot_auc_2  <- plot_ratio_boxplot(auc_data_2,  "AUC")
+plot_cmin_2 <- plot_ratio_boxplot(cmin_data_2, "Cmin") + labs(title = expression(C[min]))
+plot_cmax_2 <- plot_ratio_boxplot(cmax_data_2, "Cmax") + labs(title = expression(C[max]))
+plot_cl_2   <- plot_ratio_boxplot(cl_data_2,   "Clearance")
+plot_vc_2   <- plot_ratio_boxplot(vc_data_2,   "Central volume")
+plot_q_2   <- plot_ratio_boxplot(q_data_2,   "Intercomp. clearance")
+plot_vp_2   <- plot_ratio_boxplot(vp_data_2,   "Peripheral volume")
+plot_t12_2   <- plot_ratio_boxplot(half_life_data_2,   "Half-life")
+
+plot_auc_2
+plot_cmin_2
+plot_cmax_2
+plot_cl_2
+plot_vc_2
+plot_q_2
+plot_vp_2
+plot_t12_2
+
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/AUC_boxplots_2.jpg"), plot = plot_auc_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CMIN_boxplots_2.jpg"), plot = plot_cmin_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CMAX_boxplots_2.jpg"), plot = plot_cmax_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/CL_boxplots_2.jpg"), plot = plot_cl_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/VC_boxplots_2.jpg"), plot = plot_vc_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/Q_boxplots_2.jpg"), plot = plot_q_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/VP_boxplots_2.jpg"), plot = plot_vp_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/T12_boxplots_2.jpg"), plot = plot_t12_2, width = 9, height = 6, units = "in", dpi = 600)
+
+combined_plot_2 <-
+  (plot_auc_2  | plot_cmin_2) /
+  (plot_cmax_2 | plot_cl_2)   /
+  (plot_vc_2   | plot_q_2)    /
+  (plot_vp_2   | plot_t12_2) + 
+  plot_annotation(
+    title = "2 TDM-concentrations",
+    theme = theme(
+      plot.title = element_text(
+        size = 15)))
+
+
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Mellon/Boxplots_combined_2obs.jpg"), plot = combined_plot_2, width = 5, height = 12, units = "in", dpi = 600)
+
+```
+

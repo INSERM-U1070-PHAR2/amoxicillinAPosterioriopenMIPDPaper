@@ -1,0 +1,40 @@
+project:
+  type: book
+  execute-dir: project
+
+execute:
+    freeze: auto
+    
+knitr:
+  opts_chunk: 
+    R.options:
+      knitr.graphics.rel_path: false
+
+book:
+  title: "STP-BRIOCHE : A posteriori MIPD - Amoxicillin"
+  date: "16/10/2026"
+  chapters:
+    - index.qmd
+    - part: "Simulations"
+      chapters:
+        - Data/covariate_simulation.qmd
+        - Data/Simulation.qmd
+        - Data/Simulation_dose_change.qmd
+    - part: "MIPD"
+      chapters:
+        - MIPD/Model_averaging.qmd
+        - MIPD/XGB.qmd
+        - MIPD/NN_LSTM_PINN.qmd
+    - part: "Dose change experiment"
+      chapters:
+        - Dose_change/Dose_change.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    theme: cosmo
+    code-fold: true
+    code-summary: "Show the code"
+
+lightbox: true

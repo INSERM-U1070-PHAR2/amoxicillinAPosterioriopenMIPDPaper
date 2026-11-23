@@ -1,0 +1,990 @@
+---
+editor_options: 
+  chunk_output_type: console
+editor: 
+  markdown: 
+    wrap: 72
+format:
+  html:
+    code-fold: true
+freeze: false 
+---
+
+# Extrapolability of *a posteriori* MIPD methods tested on dose change
+
+```{r load-packages, warning=FALSE, message=FALSE}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+library(tidymodels)
+library(vip)
+library(shapviz)
+library(doParallel)
+library(brulee)
+library(purrr)
+library(tidyverse)
+library(parallel)
+library(stacks)
+library(ranger)
+library(pracma)
+```
+
+The objective of this experiment is to test the integration of causal
+relationships in the methods and their extrapolability. The MIPD methods
+predict AUC for a subject whose dose for today was halved:
+
+-   No dose change in training data
+
+-   1 subject with dose change in the training data (0.01 %)
+
+-   20 subjects with dose change in the training data (1 %)
+
+-   200 subjects with dose change in the training data (10 %)
+
+-   1000 subjects with dose change in the training data (50 %)
+
+In the test data, the dose is halved for all subjects for today and the mean and and 95 % confidence interval of the predicted vs real secondary PK parameters is calculated.
+
+```{r data-preprocess, warning=FALSE, message=FALSE}
+here::i_am("amoxicillinaposterioripaper/Dose_change/Dose_change.qmd")
+set.seed(1991)
+```
+
+```{r xgb-train, warning=FALSE, message=FALSE}
+xgb_train_post <- function(train,
+                continuous_cov,
+                categorical_cov,
+                grid_size = 10,
+                seed = 1991,
+                target) {
+  
+  set.seed(seed)
+  
+  reg_metrics <- metric_set(mae)
+  
+  # predictors (covariates + number of daily administrations)
+  predictors <- c(continuous_cov, categorical_cov)
+  formula <- as.formula(paste(target, "~", paste(predictors, collapse = " + ")))
+  
+  data_recipe <- recipe(formula, data = train) |>
+    step_mutate_at(all_of(categorical_cov), fn = ~factor(.)) |>
+    step_dummy(all_nominal_predictors())
+  
+  # Model specifications
+  xgb_spec <- boost_tree(mode = "regression",
+                         trees = tune(),
+                         min_n = tune(),
+                         tree_depth = tune(),
+                         learn_rate = tune()) |>
+    set_engine("xgboost")
+  
+  # Cross-validation
+  set.seed(seed)
+  folds <- vfold_cv(train, v = 5)
+  
+  # Parallel
+  num_cores <- max(1, parallel::detectCores() - 1)
+  cl <- parallel::makeCluster(num_cores, type = "PSOCK",
+                              rscript_args = c("--no-init-file", "--no-site-file", "--no-environ"))
+  doParallel::registerDoParallel(cl)
+  
+  # Helper that tunes a model and returns useful objects
+  tune_predict <- function(spec, name, recipe_obj, grid_size) {
+    wf <- workflow() %>%
+      add_model(spec) %>%
+      add_recipe(recipe_obj)
+    
+    tune_res <- tune_grid(
+      wf,
+      resamples = folds,
+      grid = grid_size,
+      metrics = reg_metrics,
+      control = control_stack_grid(),
+    )
+    
+    best_params <- select_best(tune_res, metric = "mae")
+    final_wf <- finalize_workflow(wf, best_params)
+    final_fit <- fit(final_wf, data = train)
+    
+    list(
+      name = name,
+      workflow = wf,
+      recipe = recipe_obj,
+      tune_res = tune_res,
+      best_params = best_params,
+      final_wf = final_wf,
+      final_fit = final_fit
+    )
+  }
+  
+  # Tune all models (store results)
+  tune_xgb <- tune_predict(xgb_spec, "XGB", data_recipe, grid_size)
+  
+  # Stop parallel
+  stopCluster(cl)
+  registerDoSEQ()
+  
+  # Tuning autoplots
+  tuning_xgb <- autoplot(tune_xgb$tune_res, metric = "mae", scientific = FALSE) +
+    theme_bw() +
+    ggtitle("Hyperparameter tuning - XGBoost")
+  
+  # Final workflows
+  final_xgb_wf <- tune_xgb$final_wf
+  
+  # Final fitted workflows
+  final_xgb_fit <- tune_xgb$final_fit
+  
+  # Impurity-based variable importance
+  xgb_vip <- tryCatch({
+    final_xgb_fit %>%
+      extract_fit_engine() %>%
+      vip(geom = "point") + ggtitle("Variable importance - XGBoost")
+  }, error = function(e) NULL)
+  
+  # Return
+  return(list(tune_plot_xgb = tuning_xgb, final_wf_xgb = final_xgb_wf, xgb_vip = xgb_vip, tune_res_xgb = tune_xgb$tune_res, final_xgb_fit = final_xgb_fit))
+  
+}
+```
+
+```{r xgb-test, warning=FALSE, message=FALSE}
+xgb_test_post <- function(final_fit,
+                test,
+                seed = 1991) {
+  
+  set.seed(seed)
+  
+preds <- predict(final_fit, new_data = test) %>%
+  dplyr::pull(.pred)
+
+# Collect predictions into test set
+test_final <- test %>%
+  dplyr::mutate(
+    XGBoost = preds
+  )
+
+return(test_results = test_final)
+
+}
+```
+
+
+## XGBoost
+
+```{r import-data-xgboost, warning=FALSE, message=FALSE}
+NN_valid <- read.csv(here("amoxicillinaposterioripaper/Data/NN_valid_dose_change.csv"), quote = "")
+NN_train <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train.csv"), quote = "")
+Train_NN01 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_2.csv"), quote = "")
+Train_NN1 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_20.csv"), quote = "")
+Train_NN10 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_200.csv"), quote = "")
+Train_NN50 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_1000.csv"), quote = "")
+```
+
+### Scenario 1
+
+```{r xgboost-train-auc1, warning=FALSE, message=FALSE}
+XGB_results_auc1 <- xgb_train_post(train = NN_train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+```{r evaluate-xgboost-train-auc1, warning=FALSE, message=FALSE}
+XGB_VIP_auc1 <- XGB_results_auc1$xgb_vip # variable importance plot
+XGB_VIP_auc1
+final_xgb_fit_auc1 <- XGB_results_auc1$final_xgb_fit
+```
+
+```{r xgboost-test-auc1, warning=FALSE, message=FALSE}
+test_XGB_auc1_raw <- xgb_test_post(final_fit = final_xgb_fit_auc1, test = NN_valid)
+
+test_XGB_auc1 <- test_XGB_auc1_raw %>%
+  group_by(ID) %>%
+  mutate(RATIO = XGBoost / AUC) %>%
+  ungroup()
+```
+
+```{r evaluate-xgboost-test-auc1, warning=FALSE, message=FALSE}
+mean_AUC1_XGBoost <- mean(test_XGB_auc1$RATIO)
+mean_AUC1_XGBoost
+CI_AUC1_XGBoost <- t.test(test_XGB_auc1$RATIO)$conf.int
+CI_AUC1_XGBoost
+```
+
+### Scenario 2
+
+```{r xgboost-train-auc2, warning=FALSE, message=FALSE}
+XGB_results_auc2 <- xgb_train_post(train = Train_NN01, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+```{r evaluate-xgboost-train-auc2, warning=FALSE, message=FALSE}
+XGB_VIP_auc2 <- XGB_results_auc2$xgb_vip # variable importance plot
+XGB_VIP_auc2
+final_xgb_fit_auc2 <- XGB_results_auc2$final_xgb_fit
+```
+
+```{r xgboost-test-auc2, warning=FALSE, message=FALSE}
+test_XGB_auc2_raw <- xgb_test_post(final_fit = final_xgb_fit_auc2, test = NN_valid)
+
+test_XGB_auc2 <- test_XGB_auc2_raw %>%
+  group_by(ID) %>%
+  mutate(RATIO = XGBoost / AUC) %>%
+  ungroup()
+```
+
+```{r evaluate-xgboost-test-auc2, warning=FALSE, message=FALSE}
+mean_AUC2_XGBoost <- mean(test_XGB_auc2$RATIO)
+mean_AUC2_XGBoost
+CI_AUC2_XGBoost <- t.test(test_XGB_auc2$RATIO)$conf.int
+CI_AUC2_XGBoost
+```
+
+### Scenario 3
+
+```{r xgboost-train-auc3, warning=FALSE, message=FALSE}
+XGB_results_auc3 <- xgb_train_post(train = Train_NN1, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+```{r evaluate-xgboost-train-auc3, warning=FALSE, message=FALSE}
+XGB_VIP_auc3 <- XGB_results_auc3$xgb_vip # variable importance plot
+XGB_VIP_auc3
+final_xgb_fit_auc3 <- XGB_results_auc3$final_xgb_fit
+```
+
+```{r xgboost-test-auc3, warning=FALSE, message=FALSE}
+test_XGB_auc3_raw <- xgb_test_post(final_fit = final_xgb_fit_auc3, test = NN_valid)
+
+test_XGB_auc3 <- test_XGB_auc3_raw %>%
+  group_by(ID) %>%
+  mutate(RATIO = XGBoost / AUC) %>%
+  ungroup()
+```
+
+```{r evaluate-xgboost-test-auc3, warning=FALSE, message=FALSE}
+mean_AUC3_XGBoost <- mean(test_XGB_auc3$RATIO)
+mean_AUC3_XGBoost
+CI_AUC3_XGBoost <- t.test(test_XGB_auc3$RATIO)$conf.int
+CI_AUC3_XGBoost
+```
+
+### Scenario 
+
+```{r xgboost-train-auc4, warning=FALSE, message=FALSE}
+XGB_results_auc4 <- xgb_train_post(train = Train_NN10, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+```{r evaluate-xgboost-train-auc4, warning=FALSE, message=FALSE}
+XGB_VIP_auc4 <- XGB_results_auc4$xgb_vip # variable importance plot
+XGB_VIP_auc4
+final_xgb_fit_auc4 <- XGB_results_auc4$final_xgb_fit
+```
+
+```{r xgboost-test-auc4, warning=FALSE, message=FALSE}
+test_XGB_auc4_raw <- xgb_test_post(final_fit = final_xgb_fit_auc4, test = NN_valid)
+
+test_XGB_auc4 <- test_XGB_auc4_raw %>%
+  group_by(ID) %>%
+  mutate(RATIO = XGBoost / AUC) %>%
+  ungroup()
+```
+
+```{r evaluate-xgboost-test-auc4, warning=FALSE, message=FALSE}
+mean_AUC4_XGBoost <- mean(test_XGB_auc4$RATIO)
+mean_AUC4_XGBoost
+CI_AUC4_XGBoost <- t.test(test_XGB_auc4$RATIO)$conf.int
+CI_AUC4_XGBoost
+```
+
+### Scenario 5
+
+```{r xgboost-train-auc5, warning=FALSE, message=FALSE}
+XGB_results_auc5 <- xgb_train_post(train = Train_NN50, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+```{r evaluate-xgboost-train-auc5, warning=FALSE, message=FALSE}
+XGB_VIP_auc5 <- XGB_results_auc5$xgb_vip # variable importance plot
+XGB_VIP_auc5
+final_xgb_fit_auc5 <- XGB_results_auc5$final_xgb_fit
+```
+
+```{r xgboost-test-auc5, warning=FALSE, message=FALSE}
+test_XGB_auc5_raw <- xgb_test_post(final_fit = final_xgb_fit_auc5, test = NN_valid)
+
+test_XGB_auc5 <- test_XGB_auc5_raw %>%
+  group_by(ID) %>%
+  mutate(RATIO = XGBoost / AUC) %>%
+  ungroup()
+```
+
+```{r evaluate-xgboost-test-auc5, warning=FALSE, message=FALSE}
+mean_AUC5_XGBoost <- mean(test_XGB_auc5$RATIO)
+mean_AUC5_XGBoost
+CI_AUC5_XGBoost <- t.test(test_XGB_auc5$RATIO)$conf.int
+CI_AUC5_XGBoost
+```
+
+
+```{r xgboost-table, warning=FALSE, message=FALSE}
+# Put together the results in a table
+XGBoost_summary_AUC <- tibble(
+  Train = factor(
+    c(0, 0.1, 1, 10, 50),
+    levels = c(0, 0.1, 1, 10, 50)),
+  mean = c(
+    mean_AUC1_XGBoost,
+    mean_AUC2_XGBoost,
+    mean_AUC3_XGBoost,
+    mean_AUC4_XGBoost,
+    mean_AUC5_XGBoost),
+  lower = c(
+    CI_AUC1_XGBoost[1],
+    CI_AUC2_XGBoost[1],
+    CI_AUC3_XGBoost[1],
+    CI_AUC4_XGBoost[1],
+    CI_AUC5_XGBoost[1]),
+  upper = c(
+    CI_AUC1_XGBoost[2],
+    CI_AUC2_XGBoost[2],
+    CI_AUC3_XGBoost[2],
+    CI_AUC4_XGBoost[2],
+    CI_AUC5_XGBoost[2])) %>%
+  mutate(Method = "XGBoost") %>%
+  mutate(Parameter = "AUC")
+
+XGBoost_summary = bind_rows(XGBoost_summary_AUC)
+```
+
+## LSTM
+
+### Scenario 1
+
+```{r lstm-1, warning=FALSE, message=FALSE}
+LSTM_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_0.csv"))
+
+# Calculate AUC
+secondary_PK_LSTM_1 <- LSTM_0 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED)) %>%
+  ungroup()
+
+AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
+
+orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_1, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC1_LSTM <- mean(orig_1$RATIO_AUC)
+mean_AUC1_LSTM
+CI_AUC1_LSTM <- t.test(orig_1$RATIO_AUC)$conf.int
+CI_AUC1_LSTM
+```
+
+### Scenario 2
+
+```{r lstm-2, warning=FALSE, message=FALSE}
+LSTM_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_01.csv"))
+
+# Calculate AUC
+secondary_PK_LSTM_2 <- LSTM_01 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED)) %>%
+  ungroup()
+
+orig_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_2, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC2_LSTM <- mean(orig_2$RATIO_AUC)
+mean_AUC2_LSTM
+CI_AUC2_LSTM <- t.test(orig_2$RATIO_AUC)$conf.int
+CI_AUC2_LSTM
+```
+### Scenario 3
+
+```{r lstm-3, warning=FALSE, message=FALSE}
+LSTM_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_1.csv"))
+
+# Calculate AUC
+secondary_PK_LSTM_3 <- LSTM_1 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED)) %>%
+  ungroup()
+
+orig_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_3, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC3_LSTM <- mean(orig_3$RATIO_AUC)
+mean_AUC3_LSTM
+CI_AUC3_LSTM <- t.test(orig_3$RATIO_AUC)$conf.int
+CI_AUC3_LSTM
+```
+
+### Scenario 4
+
+```{r lstm-4, warning=FALSE, message=FALSE}
+LSTM_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_10.csv"))
+
+# Calculate AUC
+secondary_PK_LSTM_4 <- LSTM_10 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED)) %>%
+  ungroup()
+
+orig_4 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_4, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC4_LSTM <- mean(orig_4$RATIO_AUC)
+mean_AUC4_LSTM
+CI_AUC4_LSTM <- t.test(orig_4$RATIO_AUC)$conf.int
+CI_AUC4_LSTM
+```
+
+### Scenario 5
+
+```{r lstm-5, warning=FALSE, message=FALSE}
+LSTM_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_50.csv"))
+
+# Calculate AUC
+secondary_PK_LSTM_5 <- LSTM_50 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, IPRED_PRED)) %>%
+  ungroup()
+
+orig_5 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_LSTM_5, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC5_LSTM <- mean(orig_5$RATIO_AUC)
+mean_AUC5_LSTM
+CI_AUC5_LSTM <- t.test(orig_5$RATIO_AUC)$conf.int
+CI_AUC5_LSTM
+```
+
+```{r lstm-table, warning=FALSE, message=FALSE}
+LSTM_summary <- tibble(
+  Train = factor(
+    c(0, 0.1, 1, 10, 50),
+    levels = c(0, 0.1, 1, 10, 50)),
+  mean = c(
+    mean_AUC1_LSTM,
+    mean_AUC2_LSTM,
+    mean_AUC3_LSTM,
+    mean_AUC4_LSTM,
+    mean_AUC5_LSTM),
+  lower = c(
+    CI_AUC1_LSTM[1],
+    CI_AUC2_LSTM[1],
+    CI_AUC3_LSTM[1],
+    CI_AUC4_LSTM[1],
+    CI_AUC5_LSTM[1]),
+  upper = c(
+    CI_AUC1_LSTM[2],
+    CI_AUC2_LSTM[2],
+    CI_AUC3_LSTM[2],
+    CI_AUC4_LSTM[2],
+    CI_AUC5_LSTM[2])) %>%
+  mutate(Method = "LSTM") %>%
+  mutate(Parameter = "AUC")
+```
+
+## NN
+
+### Scenario 1
+
+```{r nn-1, warning=FALSE, message=FALSE}
+NN_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_0.csv"))
+
+orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_0, by = "ID") %>%
+  mutate(RATIO_AUC = pred_AUC_IND/AUC_IND)
+
+mean_AUC1_NN <- mean(orig_1$RATIO_AUC)
+mean_AUC1_NN
+CI_AUC1_NN <- t.test(orig_1$RATIO_AUC)$conf.int
+CI_AUC1_NN
+```
+
+### Scenario 2
+
+```{r nn-2, warning=FALSE, message=FALSE}
+NN_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_01.csv"))
+
+orig_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_01, by = "ID")%>%
+  mutate(RATIO_AUC = pred_AUC_IND/AUC_IND)
+
+mean_AUC2_NN <- mean(orig_2$RATIO_AUC)
+mean_AUC2_NN
+CI_AUC2_NN <- t.test(orig_2$RATIO_AUC)$conf.int
+CI_AUC2_NN
+```
+
+### Scenario 3
+
+```{r nn-3, warning=FALSE, message=FALSE}
+NN_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_1.csv"))
+
+orig_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_1, by = "ID")%>%
+  mutate(RATIO_AUC = pred_AUC_IND/AUC_IND)
+
+mean_AUC3_NN <- mean(orig_3$RATIO_AUC)
+mean_AUC3_NN
+CI_AUC3_NN <- t.test(orig_3$RATIO_AUC)$conf.int
+CI_AUC3_NN
+```
+
+### Scenario 4
+
+```{r nn-4, warning=FALSE, message=FALSE}
+NN_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_10.csv"))
+
+orig_4 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_10, by = "ID")%>%
+  mutate(RATIO_AUC = pred_AUC_IND/AUC_IND)
+
+mean_AUC4_NN <- mean(orig_4$RATIO_AUC)
+mean_AUC4_NN
+CI_AUC4_NN <- t.test(orig_4$RATIO_AUC)$conf.int
+CI_AUC4_NN
+```
+
+### Scenario 5
+
+```{r nn-5, warning=FALSE, message=FALSE}
+NN_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_50.csv"))
+
+orig_5 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(NN_50, by = "ID")%>%
+  mutate(RATIO_AUC = pred_AUC_IND/AUC_IND)
+
+mean_AUC5_NN <- mean(orig_5$RATIO_AUC)
+mean_AUC5_NN
+CI_AUC5_NN <- t.test(orig_5$RATIO_AUC)$conf.int
+CI_AUC5_NN
+```
+
+```{r nn-table, warning=FALSE, message=FALSE}
+# Put together the results in a table
+NN_summary <- tibble(
+  Train = factor(
+    c(0, 0.1, 1, 10, 50),
+    levels = c(0, 0.1, 1, 10, 50)),
+  mean = c(
+    mean_AUC1_NN,
+    mean_AUC2_NN,
+    mean_AUC3_NN,
+    mean_AUC4_NN,
+    mean_AUC5_NN),
+  lower = c(
+    CI_AUC1_NN[1],
+    CI_AUC2_NN[1],
+    CI_AUC3_NN[1],
+    CI_AUC4_NN[1],
+    CI_AUC5_NN[1]),
+  upper = c(
+    CI_AUC1_NN[2],
+    CI_AUC2_NN[2],
+    CI_AUC3_NN[2],
+    CI_AUC4_NN[2],
+    CI_AUC5_NN[2])) %>%
+  mutate(Method = "NN") %>%
+  mutate(Parameter = "AUC")
+```
+
+## PINN
+
+### Scenario 1
+
+```{r pinn-1, warning=FALSE, message=FALSE}
+PINN_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_0.csv"))
+
+# Calculate AUC
+secondary_PK_PINN_1 <- PINN_0 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
+
+orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_1, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
+  filter(RATIO_AUC < 1000)
+
+mean_AUC1_PINN <- mean(orig_1$RATIO_AUC)
+mean_AUC1_PINN
+CI_AUC1_PINN <- t.test(orig_1$RATIO_AUC)$conf.int
+CI_AUC1_PINN
+```
+
+### Scenario 2
+
+```{r pinn-2, warning=FALSE, message=FALSE}
+PINN_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_01.csv"))
+
+# Calculate AUC
+secondary_PK_PINN_2 <- PINN_01 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_2, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC2_PINN <- mean(orig_2$RATIO_AUC)
+mean_AUC2_PINN
+CI_AUC2_PINN <- t.test(orig_2$RATIO_AUC)$conf.int
+CI_AUC2_PINN
+```
+### Scenario 3
+
+```{r pinn-3, warning=FALSE, message=FALSE}
+PINN_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_1.csv"))
+
+# Calculate AUC
+secondary_PK_PINN_3 <- PINN_1 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_3, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
+  filter(RATIO_AUC < 1000)
+
+mean_AUC3_PINN <- mean(orig_3$RATIO_AUC)
+mean_AUC3_PINN
+CI_AUC3_PINN <- t.test(orig_3$RATIO_AUC)$conf.int
+CI_AUC3_PINN
+```
+
+### Scenario 4
+
+```{r pinn-4, warning=FALSE, message=FALSE}
+PINN_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_10.csv"))
+
+# Calculate AUC
+secondary_PK_PINN_4 <- PINN_10 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_4 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_4, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC4_PINN <- mean(orig_4$RATIO_AUC)
+mean_AUC4_PINN
+CI_AUC4_PINN <- t.test(orig_4$RATIO_AUC)$conf.int
+CI_AUC4_PINN
+```
+
+### Scenario 5
+
+```{r pinn-5, warning=FALSE, message=FALSE}
+PINN_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_50.csv"))
+
+# Calculate AUC
+secondary_PK_PINN_5 <- PINN_50 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_5 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_PINN_5, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC5_PINN <- mean(orig_5$RATIO_AUC)
+mean_AUC5_PINN
+CI_AUC5_PINN <- t.test(orig_5$RATIO_AUC)$conf.int
+CI_AUC5_PINN
+```
+
+```{r pinn-table, warning=FALSE, message=FALSE}
+PINN_summary <- tibble(
+  Train = factor(
+    c(0, 0.1, 1, 10, 50),
+    levels = c(0, 0.1, 1, 10, 50)),
+  mean = c(
+    mean_AUC1_PINN,
+    mean_AUC2_PINN,
+    mean_AUC3_PINN,
+    mean_AUC4_PINN,
+    mean_AUC5_PINN),
+  lower = c(
+    CI_AUC1_PINN[1],
+    CI_AUC2_PINN[1],
+    CI_AUC3_PINN[1],
+    CI_AUC4_PINN[1],
+    CI_AUC5_PINN[1]),
+  upper = c(
+    CI_AUC1_PINN[2],
+    CI_AUC2_PINN[2],
+    CI_AUC3_PINN[2],
+    CI_AUC4_PINN[2],
+    CI_AUC5_PINN[2])) %>%
+  mutate(Method = "PINN") %>%
+  mutate(Parameter = "AUC")
+```
+
+## NN-ODE
+
+### Scenario 1
+
+```{r nn_ode-1, warning=FALSE, message=FALSE}
+NN_ODE_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_0.csv"))
+
+# Calculate AUC
+secondary_PK_NN_ODE_1 <- NN_ODE_0 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
+
+orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_NN_ODE_1, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
+  filter(RATIO_AUC < 1000)
+
+mean_AUC1_NN_ODE <- mean(orig_1$RATIO_AUC)
+mean_AUC1_NN_ODE
+CI_AUC1_NN_ODE <- t.test(orig_1$RATIO_AUC)$conf.int
+CI_AUC1_NN_ODE
+```
+
+### Scenario 2
+
+```{r nn_ode-2, warning=FALSE, message=FALSE}
+NN_ODE_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_01.csv"))
+
+# Calculate AUC
+secondary_PK_NN_ODE_2 <- NN_ODE_01 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_NN_ODE_2, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC2_NN_ODE <- mean(orig_2$RATIO_AUC)
+mean_AUC2_NN_ODE
+CI_AUC2_NN_ODE <- t.test(orig_2$RATIO_AUC)$conf.int
+CI_AUC2_NN_ODE
+```
+### Scenario 3
+
+```{r nn_ode-3, warning=FALSE, message=FALSE}
+NN_ODE_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_1.csv"))
+
+# Calculate AUC
+secondary_PK_NN_ODE_3 <- NN_ODE_1 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_NN_ODE_3, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
+  filter(RATIO_AUC < 1000)
+
+mean_AUC3_NN_ODE <- mean(orig_3$RATIO_AUC)
+mean_AUC3_NN_ODE
+CI_AUC3_NN_ODE <- t.test(orig_3$RATIO_AUC)$conf.int
+CI_AUC3_NN_ODE
+```
+
+### Scenario 4
+
+```{r nn_ode-4, warning=FALSE, message=FALSE}
+NN_ODE_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_10.csv"))
+
+# Calculate AUC
+secondary_PK_NN_ODE_4 <- NN_ODE_10 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_4 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_NN_ODE_4, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC4_NN_ODE <- mean(orig_4$RATIO_AUC)
+mean_AUC4_NN_ODE
+CI_AUC4_NN_ODE <- t.test(orig_4$RATIO_AUC)$conf.int
+CI_AUC4_NN_ODE
+```
+
+### Scenario 5
+
+```{r nn_ode-5, warning=FALSE, message=FALSE}
+NN_ODE_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_50.csv"))
+
+# Calculate AUC
+secondary_PK_NN_ODE_5 <- NN_ODE_50 %>%
+  group_by(ID) %>%
+ summarise(
+    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
+  ungroup()
+
+orig_5 <- AMOX_CMAX_VALID_inter_PopPK %>%
+  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
+  distinct() %>%
+  drop_na() %>%
+  left_join(secondary_PK_NN_ODE_5, by = "ID") %>%
+  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
+
+mean_AUC5_NN_ODE <- mean(orig_5$RATIO_AUC)
+mean_AUC5_NN_ODE
+CI_AUC5_NN_ODE <- t.test(orig_5$RATIO_AUC)$conf.int
+CI_AUC5_NN_ODE
+```
+
+```{r nn_ode-table, warning=FALSE, message=FALSE}
+NN_ODE_summary <- tibble(
+  Train = factor(
+    c(0, 0.1, 1, 10, 50),
+    levels = c(0, 0.1, 1, 10, 50)),
+  mean = c(
+    mean_AUC1_NN_ODE,
+    mean_AUC2_NN_ODE,
+    mean_AUC3_NN_ODE,
+    mean_AUC4_NN_ODE,
+    mean_AUC5_NN_ODE),
+  lower = c(
+    CI_AUC1_NN_ODE[1],
+    CI_AUC2_NN_ODE[1],
+    CI_AUC3_NN_ODE[1],
+    CI_AUC4_NN_ODE[1],
+    CI_AUC5_NN_ODE[1]),
+  upper = c(
+    CI_AUC1_NN_ODE[2],
+    CI_AUC2_NN_ODE[2],
+    CI_AUC3_NN_ODE[2],
+    CI_AUC4_NN_ODE[2],
+    CI_AUC5_NN_ODE[2])) %>%
+  mutate(Method = "NN_ODE") %>%
+  mutate(Parameter = "AUC")
+```
+
+
+```{r final-graph, warning=FALSE, message=FALSE}
+# Put together the results in a table
+all_summary_dose_change <- bind_rows(XGBoost_summary, LSTM_summary, NN_summary, PINN_summary) %>%
+  filter(Parameter=="AUC")
+
+extrapolability_dose_change <- ggplot(all_summary_dose_change,
+  aes(x = Train,
+    y = mean,
+    color = Method,
+    shape = Method)) +
+  geom_point(size = 4) +
+  geom_errorbar(
+    aes(ymin = lower, ymax = upper),
+    width = 0.15) +
+  scale_color_manual(
+    values = c(
+      #"NN_ODE"  = "darksalmon",
+      "LSTM" = "darkorange4",
+      "NN"  = "#F37735",
+      "XGBoost"  = "darkslategray",
+      "PINN"  = "#A91A27")) +
+  scale_shape_manual(
+    values = c(
+      #"NN_ODE"     = 20,
+      "LSTM" = 17, # triangle
+      "NN" = 16, # circle
+      "XGBoost" = 15, # square
+      "PINN" = 18)) + # carreau
+  labs(x = "% of halved dose in training data",
+    y = "Predicted/observed AUC ratio with 95 % confidence interval",
+    color = "Method",
+    shape = "Method") +
+  theme_minimal(base_size = 14) +
+  theme(legend.position = "right") + 
+  scale_y_continuous(
+    limits = c(0.6, 2.2),
+    breaks = seq(0.6, 2.2, by = 0.2)) +
+  geom_hline(yintercept = 1) +
+  geom_hline(yintercept = 2)
+
+extrapolability_dose_change
+
+ggsave(here("amoxicillinaposterioripaper/Figures/Dose_change.jpg"), plot = extrapolability_dose_change, width = 8, height = 6, units = "in", dpi = 600)
+
+```

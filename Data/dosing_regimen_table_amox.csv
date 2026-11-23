@@ -1,0 +1,15 @@
+regimen_id;time;tinf;amt;ii;evid;cmt
+continuous;0;24;10000;24;1;1
+intermittent_30_8;0;0.5;3000;8;1;1
+intermittent_3_8;0;0.05;1000;8;1;1
+intermittent_30_6;0;0.5;3000;6;1;1
+intermittent_30_4;0;0.5;3000;4;1;1
+intermittent_2_6;0;2;3000;6;1;1
+intermittent_30_343;0;0.5;2000;3.42857;1;1
+intermittent_30_48;0;0.5;2000;4.8;1;1
+carlier_1;0;0.5;1000;6;1;1
+carlier_2;0;0.5;1000;8;1;1
+fournier_1;0;1;1000;8;1;1
+mellon;0;0.5;1000;6;1;1
+rambaud_1;0;24;12000;24;1;1
+rambaud_2;0;24;14000;24;1;1

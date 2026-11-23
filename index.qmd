@@ -1,0 +1,3 @@
+# Preface {.unnumbered}
+
+This book contains all that is related to the a posteriori MIPD developed in STP-BRIOCHE project.

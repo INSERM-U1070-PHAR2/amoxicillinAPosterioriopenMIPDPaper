@@ -1,0 +1,846 @@
+---
+bibliography: references.bib
+editor_options: 
+  chunk_output_type: console
+editor: 
+  markdown: 
+    wrap: 72
+format:
+  html:
+    code-fold: true
+freeze: false 
+---
+
+# XGBoost - cross validation (Carlier)
+
+To be able to test the model on independent data, the simulations by Carlier are removed from the training set and it is tested only on Carlier.
+
+XGBoost is based on decision trees and the boosting algorithm,
+developing trees sequentially to correct the prediction errors of
+previous trees. Model overfitting is controlled by incorporating Lasso
+(L1) and Ridge (L2) algorithms. XGBoost is faster and has better
+computational efficiency compared to Random Forest. While XGBoost is
+less interpretable, it is better suited for larger datasets than Random
+Forest. Whereas Random Forest helps reduce variance, XGBoost primarily
+reduces bias.
+
+The hyperparameters to define are as follows:
+
+-   **η** -- learning rate (default: 0.3)
+
+-   **γ** -- the minimum loss required for a new split; if increased,
+    the algorithm becomes more conservative
+
+-   **max depth** -- tree depth (typical values range from 3 to 10)
+
+-   **minimum child weight** - minimum number of observations in the
+    terminal node
+
+-   **λ/α** -- regularization parameters for Ridge/Lasso
+
+-   **max levels** -- maximum number of nodes
+
+Here, XGBoost is trained on covariates, dosing scheme (characterized by the duration of infusion, the frequence of administration and the dose), the measured concentration(s) and their corresponding time after dose to predict a secondary PK parameter ($C_{min}$, $C_{max}$,
+and AUC). As XGBoost can only have one target variable, a separate model is trained for each secondary PK parameter.
+
+```{r load-packages, warning=FALSE, message=FALSE}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+library(tidymodels)
+library(vip)
+library(shapviz)
+library(doParallel)
+library(brulee)
+library(purrr)
+library(tidyverse)
+library(parallel)
+library(stacks)
+library(stringr)
+library(ranger)
+```
+
+```{r data-preprocess, warning=FALSE, message=FALSE}
+here::i_am("amoxicillinaposterioripaper/Cross_validation/Carlier/XGB.qmd")
+
+# Import training and test data
+AMOX_CMIN_TRAIN <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train.csv"), quote = "")
+
+AMOX_CMIN_TEST <- read.csv(here("amoxicillinaposterioripaper/Data/NN_valid.csv"), quote = "")
+
+# The interdose interval column has to be called II
+train <- AMOX_CMIN_TRAIN %>%
+  filter(MODEL_COHORT != "CARLIER") %>% # remove Carlier
+  mutate(II = FREQ,
+         INF = 24/II,
+         strata_dosing_regimen = as.factor(paste0(DOSE_ADM/INF,"mg q",FREQ,"h dur",DUR,"h")),
+         AUC = log(AUC), 
+         CMAX = log(CMAX), 
+         CMIN_IND = log(CMIN_IND))
+  
+test <- AMOX_CMIN_TEST %>%
+  filter(MODEL_COHORT == "CARLIER") %>% # keep only Carlier
+  filter(ID < 10000) %>% # Remove typical subjects
+  mutate(II = FREQ,
+         INF = 24/II,
+         strata_dosing_regimen = as.factor(paste0(DOSE_ADM/INF,"mg q",FREQ,"h dur",DUR,"h")))
+```
+
+```{r xgb-train, warning=FALSE, message=FALSE}
+xgb_train_post <- function(train,
+                continuous_cov,
+                categorical_cov,
+                grid_size = 10,
+                seed = 1991,
+                target) {
+  
+  set.seed(seed)
+  
+  reg_metrics <- metric_set(mae)
+  
+  # predictors (covariates + dosing scheme + past concentration)
+  predictors <- c(continuous_cov, categorical_cov)
+  formula <- as.formula(paste(target, "~", paste(predictors, collapse = " + ")))
+  
+  data_recipe <- recipe(formula, data = train) |>
+    step_mutate_at(all_of(categorical_cov), fn = ~factor(.)) |>
+    step_dummy(all_nominal_predictors())
+  
+  # Model specifications
+  xgb_spec <- boost_tree(mode = "regression",
+                         trees = tune(),
+                         min_n = tune(),
+                         tree_depth = tune(),
+                         learn_rate = tune()) |>
+    set_engine("xgboost")
+  
+  # Cross-validation
+  set.seed(seed)
+  folds <- vfold_cv(train, v = 5, strata = strata_dosing_regimen)
+  
+  # Parallel
+  num_cores <- max(1, parallel::detectCores() - 1)
+  cl <- parallel::makeCluster(num_cores, type = "PSOCK",
+                              rscript_args = c("--no-init-file", "--no-site-file", "--no-environ"))
+  doParallel::registerDoParallel(cl)
+  
+  # Helper that tunes a model and returns useful objects
+  tune_predict <- function(spec, name, recipe_obj, grid_size) {
+    wf <- workflow() %>%
+      add_model(spec) %>%
+      add_recipe(recipe_obj)
+    
+    tune_res <- tune_grid(
+      wf,
+      resamples = folds,
+      grid = grid_size,
+      metrics = reg_metrics,
+      control = control_stack_grid(),
+    )
+    
+    best_params <- select_best(tune_res, metric = "mae")
+    final_wf <- finalize_workflow(wf, best_params)
+    final_fit <- fit(final_wf, data = train)
+    
+    list(
+      name = name,
+      workflow = wf,
+      recipe = recipe_obj,
+      tune_res = tune_res,
+      best_params = best_params,
+      final_wf = final_wf,
+      final_fit = final_fit
+    )
+  }
+  
+  # Tune all models (store results)
+  tune_xgb <- tune_predict(xgb_spec, "XGB", data_recipe, grid_size)
+  
+  # Stop parallel
+  stopCluster(cl)
+  registerDoSEQ()
+  
+  # Tuning autoplots
+  tuning_xgb <- autoplot(tune_xgb$tune_res, metric = "mae", scientific = FALSE) +
+    theme_bw() +
+    ggtitle("Hyperparameter tuning - XGBoost")
+  
+  # Final workflows
+  final_xgb_wf <- tune_xgb$final_wf
+  
+  # Final fitted workflows
+  final_xgb_fit <- tune_xgb$final_fit
+  
+  # Impurity-based variable importance
+  xgb_vip <- tryCatch({
+    final_xgb_fit %>%
+      extract_fit_engine() %>%
+      vip(geom = "point") + ggtitle("Variable importance - XGBoost")
+  }, error = function(e) NULL)
+  
+  # Return
+  return(list(tune_plot_xgb = tuning_xgb, final_wf_xgb = final_xgb_wf, xgb_vip = xgb_vip, tune_res_xgb = tune_xgb$tune_res, final_xgb_fit = final_xgb_fit))
+  
+}
+```
+
+```{r xgb-test, warning=FALSE, message=FALSE}
+xgb_test_post <- function(final_fit,
+                test,
+                seed = 1991) {
+  
+  set.seed(seed)
+  
+preds <- predict(final_fit, new_data = test) %>%
+  dplyr::pull(.pred)
+
+# Collect predictions into test set
+test_final <- test %>%
+  dplyr::mutate(
+    XGBoost = preds
+  )
+
+return(test_results = test_final)
+
+}
+```
+
+## 1 observation
+
+### $C_{min}$
+
+```{r xgboost-train-cmin, warning=FALSE, message=FALSE}
+XGB_results_cmin <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMIN_IND")
+
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmin, warning=FALSE, message=FALSE}
+XGB_results_cmin$tune_plot_xgb # tuning
+XGB_results_cmin$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmin <- XGB_results_cmin$xgb_vip # variable importance plot
+XGB_VIP_cmin
+
+final_xgb_fit_cmin <- XGB_results_cmin$final_xgb_fit
+```
+
+```{r xgboost-test-cmin, warning=FALSE, message=FALSE}
+test_XGB_cmin_log <- xgb_test_post(final_fit = final_xgb_fit_cmin, test = test)
+
+test_XGB_cmin <- test_XGB_cmin_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmin, warning=FALSE, message=FALSE}
+mean_CMIN <- mean(test_XGB_cmin$CMIN_IND)
+
+final_metrics_cmin <- test_XGB_cmin %>%
+  filter(CMIN_IND >= 0.5) %>%
+  summarise(RMSE_CMIN = sqrt(mean((XGBoost - CMIN_IND)^2,na.rm = TRUE)) / mean_CMIN * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics <- test_XGB_cmin %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(XGBoost < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_cmin <- bind_rows(final_metrics_cmin, lloq_metrics)
+```
+
+```{r para-dist-cmin-1, warning=FALSE, message=FALSE}
+param_distribution <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_1.csv"))
+# Add CMIN distribution to the distribution table
+XGB_CMIN_distribution <- test_XGB_cmin %>%
+  rename(CMIN_XGBoost = XGBoost) %>%
+  dplyr::select(ID, CMIN_XGBoost)
+
+param_distribution_XGBCMIN <- param_distribution %>%
+  dplyr::select(-any_of(c("CMIN_XGBoost"))) %>%
+  left_join(XGB_CMIN_distribution, by = "ID")
+```
+
+### $C_{max}$
+
+```{r xgboost-train-cmax, warning=FALSE, message=FALSE}
+XGB_results_cmax <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMAX")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmax, warning=FALSE, message=FALSE}
+XGB_results_cmax$tune_plot_xgb # tuning
+XGB_results_cmax$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmax <- XGB_results_cmax$xgb_vip # variable importance plot
+XGB_VIP_cmax
+
+final_xgb_fit_cmax <- XGB_results_cmax$final_xgb_fit
+```
+
+```{r xgboost-test-cmax, warning=FALSE, message=FALSE}
+test_XGB_cmax_log <- xgb_test_post(final_fit = final_xgb_fit_cmax, test = test)
+
+test_XGB_cmax <- test_XGB_cmax_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmax, warning=FALSE, message=FALSE}
+mean_CMAX <- mean(test_XGB_cmax$CMAX)
+
+final_metrics_cmax <- test_XGB_cmax %>%
+  summarise(RMSE_CMAX = sqrt(mean((XGBoost - CMAX)^2,na.rm = TRUE)) / mean_CMAX * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_cmax)
+```
+
+```{r para-dist-cmax-1, warning=FALSE, message=FALSE}
+# Add CMAX distribution to the distribution table
+XGB_CMAX_distribution <- test_XGB_cmax %>%
+  rename(Cmax_XGBoost = XGBoost) %>%
+  dplyr::select(ID, Cmax_XGBoost)
+
+param_distribution_XGBCMAX <- param_distribution_XGBCMIN %>%
+  dplyr::select(-any_of(c("Cmax_XGBoost"))) %>%
+  left_join(XGB_CMAX_distribution, by = "ID")
+```
+
+### AUC
+
+```{r xgboost-train-auc, warning=FALSE, message=FALSE}
+XGB_results_auc <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR",  "CMIN_YEST1", "TAD1"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-auc, warning=FALSE, message=FALSE}
+XGB_results_auc$tune_plot_xgb # tuning
+XGB_results_auc$final_wf_xgb # optimized hyperparameters
+XGB_VIP_auc <- XGB_results_auc$xgb_vip # variable importance plot
+XGB_VIP_auc
+
+final_xgb_fit_auc <- XGB_results_auc$final_xgb_fit
+```
+
+```{r xgboost-test-auc, warning=FALSE, message=FALSE}
+test_XGB_auc_log <- xgb_test_post(final_fit = final_xgb_fit_auc, test = test)
+
+test_XGB_auc <- test_XGB_auc_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-auc, warning=FALSE, message=FALSE}
+mean_AUC <- mean(test_XGB_auc$AUC)
+
+final_metrics_auc <- test_XGB_auc %>%
+  summarise(RMSE_AUC = sqrt(mean((XGBoost - AUC)^2,na.rm = TRUE)) / mean_AUC * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_auc)
+```
+
+```{r para-dist-auc-1, warning=FALSE, message=FALSE}
+# Add AUC distribution to the distribution table
+XGB_AUC_distribution <- test_XGB_auc %>%
+  rename(AUC_XGBoost = XGBoost) %>%
+  dplyr::select(ID, AUC_XGBoost)
+
+param_distribution_XGBAUC <- param_distribution_XGBCMAX %>%
+  dplyr::select(-any_of(c("AUC_XGBoost"))) %>%
+  left_join(XGB_AUC_distribution, by = "ID")
+
+# Export param_distribution table
+write.csv(param_distribution_XGBAUC, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_1.csv"), row.names = F, quote = F)
+
+obs1 <- bind_rows(final_metrics_cmin, final_metrics_cmax, final_metrics_auc) %>%
+  mutate(Method = "XGBoost", Obs = 1)
+```
+
+## 2 observations
+
+### $C_{min}$
+
+```{r xgboost-train-cmin-2, warning=FALSE, message=FALSE}
+XGB_results_cmin_2 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR",  "CMIN_YEST1", "CMIN_YEST2", "TAD1", "TAD2"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMIN_IND")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmin-2, warning=FALSE, message=FALSE}
+XGB_results_cmin_2$tune_plot_xgb # tuning
+XGB_results_cmin_2$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmin_2 <- XGB_results_cmin_2$xgb_vip # variable importance plot
+XGB_VIP_cmin_2
+
+final_xgb_fit_cmin_2 <- XGB_results_cmin_2$final_xgb_fit
+```
+
+```{r xgboost-test-cmin-2, warning=FALSE, message=FALSE}
+test_XGB_cmin_2_log <- xgb_test_post(final_fit = final_xgb_fit_cmin_2, test = test)
+
+test_XGB_cmin_2 <- test_XGB_cmin_2_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmin-2, warning=FALSE, message=FALSE}
+final_metrics_cmin_2 <- test_XGB_cmin_2 %>%
+  filter(CMIN_IND >= 0.5) %>%
+  summarise(RMSE_CMIN = sqrt(mean((XGBoost - CMIN_IND)^2,na.rm = TRUE)) / mean_CMIN * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_2 <- test_XGB_cmin_2 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(XGBoost < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_cmin_2 <- bind_rows(final_metrics_cmin_2, lloq_metrics_2)
+```
+
+```{r para-dist-cmin-2, warning=FALSE, message=FALSE}
+param_distribution_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_2.csv"))
+# Add CMIN distribution to the distribution table
+XGB_CMIN_distribution_2 <- test_XGB_cmin_2 %>%
+  rename(CMIN_XGBoost = XGBoost) %>%
+  dplyr::select(ID, CMIN_XGBoost)
+
+param_distribution_XGBCMIN_2 <- param_distribution_2 %>%
+  dplyr::select(-any_of(c("CMIN_XGBoost"))) %>%
+  left_join(XGB_CMIN_distribution_2, by = "ID")
+```
+
+### $C_{max}$
+
+```{r xgboost-train-cmax-2, warning=FALSE, message=FALSE}
+XGB_results_cmax_2 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "CMIN_YEST2", "TAD1", "TAD2"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMAX")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmax-2, warning=FALSE, message=FALSE}
+XGB_results_cmax_2$tune_plot_xgb # tuning
+XGB_results_cmax_2$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmax_2 <- XGB_results_cmax_2$xgb_vip # variable importance plot
+XGB_VIP_cmax_2
+
+final_xgb_fit_cmax_2 <- XGB_results_cmax_2$final_xgb_fit
+```
+
+```{r xgboost-test-cmax-2, warning=FALSE, message=FALSE}
+test_XGB_cmax_2_log <- xgb_test_post(final_fit = final_xgb_fit_cmax_2, test = test)
+
+test_XGB_cmax_2 <- test_XGB_cmax_2_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmax-2, warning=FALSE, message=FALSE}
+final_metrics_cmax_2 <- test_XGB_cmax_2 %>%
+  summarise(RMSE_CMAX = sqrt(mean((XGBoost - CMAX)^2,na.rm = TRUE)) / mean_CMAX * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_cmax_2)
+```
+
+
+```{r para-dist-cmax-2, warning=FALSE, message=FALSE}
+# Add CMAX distribution to the distribution table
+XGB_CMAX_distribution_2 <- test_XGB_cmax_2 %>%
+  rename(Cmax_XGBoost = XGBoost) %>%
+  dplyr::select(ID, Cmax_XGBoost)
+
+param_distribution_XGBCMAX_2 <- param_distribution_XGBCMIN_2 %>%
+  dplyr::select(-any_of(c("Cmax_XGBoost"))) %>%
+  left_join(XGB_CMAX_distribution_2, by = "ID")
+```
+
+### AUC
+
+```{r xgboost-train-auc-2, warning=FALSE, message=FALSE}
+XGB_results_auc_2 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "CMIN_YEST2", "TAD1", "TAD2"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-auc-2, warning=FALSE, message=FALSE}
+XGB_results_auc_2$tune_plot_xgb # tuning
+XGB_results_auc_2$final_wf_xgb # optimized hyperparameters
+XGB_VIP_auc_2 <- XGB_results_auc_2$xgb_vip # variable importance plot
+XGB_VIP_auc_2
+
+final_xgb_fit_auc_2 <- XGB_results_auc_2$final_xgb_fit
+```
+
+```{r xgboost-test-auc-2, warning=FALSE, message=FALSE}
+test_XGB_auc_2_log <- xgb_test_post(final_fit = final_xgb_fit_auc_2, test = test)
+
+test_XGB_auc_2 <- test_XGB_auc_2_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-auc-2, warning=FALSE, message=FALSE}
+final_metrics_auc_2 <- test_XGB_auc_2 %>%
+  summarise(RMSE_AUC = sqrt(mean((XGBoost - AUC)^2,na.rm = TRUE)) / mean_AUC * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_auc_2)
+
+obs2 <- bind_rows(final_metrics_cmin_2, final_metrics_cmax_2, final_metrics_auc_2) %>%
+  mutate(Method = "XGBoost", Obs = 2)
+```
+
+```{r para-dist-auc-2, warning=FALSE, message=FALSE}
+# Add AUC distribution to the distribution table
+XGB_AUC_distribution_2 <- test_XGB_auc_2 %>%
+  rename(AUC_XGBoost = XGBoost) %>%
+  dplyr::select(ID, AUC_XGBoost)
+
+param_distribution_XGBAUC_2 <- param_distribution_XGBCMAX_2 %>%
+  dplyr::select(-any_of(c("AUC_XGBoost"))) %>%
+  left_join(XGB_AUC_distribution_2, by = "ID")
+
+# Export param_distribution table
+write.csv(param_distribution_XGBAUC_2, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_2.csv"), row.names = F, quote = F)
+```
+
+## 3 observations
+
+### $C_{min}$
+
+```{r xgboost-train-cmin-3, warning=FALSE, message=FALSE}
+XGB_results_cmin_3 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "CMIN_YEST2", "CMIN_YEST3", "TAD1", "TAD2", "TAD3"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMIN_IND")
+
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmin-3, warning=FALSE, message=FALSE}
+XGB_results_cmin_3$tune_plot_xgb # tuning
+XGB_results_cmin_3$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmin_3 <- XGB_results_cmin_3$xgb_vip # variable importance plot
+XGB_VIP_cmin_3
+
+final_xgb_fit_cmin_3 <- XGB_results_cmin_3$final_xgb_fit
+```
+
+```{r xgboost-test-cmin-3, warning=FALSE, message=FALSE}
+test_XGB_cmin_3_log <- xgb_test_post(final_fit = final_xgb_fit_cmin_3, test = test)
+
+test_XGB_cmin_3 <- test_XGB_cmin_3_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmin-3, warning=FALSE, message=FALSE}
+final_metrics_cmin_3 <- test_XGB_cmin_3 %>%
+  filter(CMIN_IND >= 0.5) %>%
+  summarise(RMSE_CMIN = sqrt(mean((XGBoost - CMIN_IND)^2,na.rm = TRUE)) / mean_CMIN * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_3 <- test_XGB_cmin_3 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(XGBoost < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_cmin_3 <- bind_rows(final_metrics_cmin_3, lloq_metrics_3)
+```
+
+```{r para-dist-cmin-3, warning=FALSE, message=FALSE}
+param_distribution_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_3.csv"))
+# Add CMIN distribution to the distribution table
+XGB_CMIN_distribution_3 <- test_XGB_cmin_3 %>%
+  rename(CMIN_XGBoost = XGBoost) %>%
+  dplyr::select(ID, CMIN_XGBoost)
+
+param_distribution_XGBCMIN_3 <- param_distribution_3 %>%
+  dplyr::select(-any_of(c("CMIN_XGBoost"))) %>%
+  left_join(XGB_CMIN_distribution_3, by = "ID")
+```
+
+### $C_{max}$
+
+```{r xgboost-train-cmax-3, warning=FALSE, message=FALSE}
+XGB_results_cmax_3 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "CMIN_YEST2", "CMIN_YEST3", "TAD1", "TAD2", "TAD3"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMAX")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmax-3, warning=FALSE, message=FALSE}
+XGB_results_cmax_3$tune_plot_xgb # tuning
+XGB_results_cmax_3$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmax_3 <- XGB_results_cmax_3$xgb_vip # variable importance plot
+XGB_VIP_cmax_3
+
+final_xgb_fit_cmax_3 <- XGB_results_cmax_3$final_xgb_fit
+```
+
+```{r xgboost-test-cmax-3, warning=FALSE, message=FALSE}
+test_XGB_cmax_3_log <- xgb_test_post(final_fit = final_xgb_fit_cmax_3, test = test)
+test_XGB_cmax_3 <- test_XGB_cmax_3_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmax-3, warning=FALSE, message=FALSE}
+final_metrics_cmax_3 <- test_XGB_cmax_3 %>%
+  summarise(RMSE_CMAX = sqrt(mean((XGBoost - CMAX)^2,na.rm = TRUE)) / mean_CMAX * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_cmax_3)
+```
+
+```{r para-dist-cmax-3, warning=FALSE, message=FALSE}
+# Add CMAX distribution to the distribution table
+XGB_CMAX_distribution_3 <- test_XGB_cmax_3 %>%
+  rename(Cmax_XGBoost = XGBoost) %>%
+  dplyr::select(ID, Cmax_XGBoost)
+
+param_distribution_XGBCMAX_3 <- param_distribution_XGBCMIN_3 %>%
+  dplyr::select(-any_of(c("Cmax_XGBoost"))) %>%
+  left_join(XGB_CMAX_distribution_3, by = "ID")
+```
+
+### AUC
+
+```{r xgboost-train-auc-3, warning=FALSE, message=FALSE}
+XGB_results_auc_3 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR",  "CMIN_YEST1", "CMIN_YEST2", "CMIN_YEST3", "TAD1", "TAD2", "TAD3"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-auc-3, warning=FALSE, message=FALSE}
+XGB_results_auc_3$tune_plot_xgb # tuning
+XGB_results_auc_3$final_wf_xgb # optimized hyperparameters
+XGB_VIP_auc_3 <- XGB_results_auc_3$xgb_vip # variable importance plot
+XGB_VIP_auc_3
+
+final_xgb_fit_auc_3 <- XGB_results_auc_3$final_xgb_fit
+```
+
+```{r xgboost-test-auc-3, warning=FALSE, message=FALSE}
+test_XGB_auc_3_log <- xgb_test_post(final_fit = final_xgb_fit_auc_3, test = test)
+
+test_XGB_auc_3 <- test_XGB_auc_3_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-auc-3, warning=FALSE, message=FALSE}
+final_metrics_auc_3 <- test_XGB_auc_3 %>%
+  summarise(RMSE_AUC = sqrt(mean((XGBoost - AUC)^2,na.rm = TRUE)) / mean_AUC * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_auc_3)
+
+obs3 <- bind_rows(final_metrics_cmin_3, final_metrics_cmax_3, final_metrics_auc_3) %>%
+  mutate(Method = "XGBoost", Obs = 3)
+```
+
+```{r para-dist-auc-3, warning=FALSE, message=FALSE}
+# Add AUC distribution to the distribution table
+XGB_AUC_distribution_3 <- test_XGB_auc_3 %>%
+  rename(AUC_XGBoost = XGBoost) %>%
+  dplyr::select(ID, AUC_XGBoost)
+
+param_distribution_XGBAUC_3 <- param_distribution_XGBCMAX_3 %>%
+  dplyr::select(-any_of(c("AUC_XGBoost"))) %>%
+  left_join(XGB_AUC_distribution_3, by = "ID")
+
+# Export param_distribution table
+write.csv(param_distribution_XGBAUC_3, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_3.csv"), row.names = F, quote = F)
+```
+
+## 10 observations
+
+### $C_{min}$
+
+```{r xgboost-train-cmin-10, warning=FALSE, message=FALSE}
+XGB_results_cmin_10 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "CMIN_YEST2", "CMIN_YEST3","CMIN_YEST4", "CMIN_YEST5", "CMIN_YEST6","CMIN_YEST7", "CMIN_YEST8", "CMIN_YEST9","CMIN_YEST10", "TAD1", "TAD2", "TAD3", "TAD4", "TAD5", "TAD6", "TAD7", "TAD8", "TAD9", "TAD10"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMIN_IND")
+
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmin-10, warning=FALSE, message=FALSE}
+XGB_results_cmin_10$tune_plot_xgb # tuning
+XGB_results_cmin_10$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmin_10 <- XGB_results_cmin_10$xgb_vip # variable importance plot
+XGB_VIP_cmin_10
+
+final_xgb_fit_cmin_10 <- XGB_results_cmin_10$final_xgb_fit
+```
+
+```{r xgboost-test-cmin-10, warning=FALSE, message=FALSE}
+test_XGB_cmin_10_log <- xgb_test_post(final_fit = final_xgb_fit_cmin_10, test = test)
+
+test_XGB_cmin_10 <- test_XGB_cmin_10_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmin-10, warning=FALSE, message=FALSE}
+final_metrics_cmin_10 <- test_XGB_cmin_10 %>%
+  filter(CMIN_IND >= 0.5) %>%
+  summarise(RMSE_CMIN = sqrt(mean((XGBoost - CMIN_IND)^2,na.rm = TRUE)) / mean_CMIN * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+# Add the percentage of correctly predicted LLOQ concentration (binary variable)
+lloq_metrics_10 <- test_XGB_cmin_10 %>%
+  filter(CMIN_IND < 0.5) %>%
+  summarise(value = mean(XGBoost < 0.5, na.rm = TRUE) * 100) %>%
+  mutate(Parameter = "LLOQ")
+
+final_metrics_cmin_10 <- bind_rows(final_metrics_cmin_10, lloq_metrics_10)
+```
+
+```{r para-dist-cmin-10, warning=FALSE, message=FALSE}
+param_distribution_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_10.csv"))
+# Add CMIN distribution to the distribution table
+XGB_CMIN_distribution_10 <- test_XGB_cmin_10 %>%
+  rename(CMIN_XGBoost = XGBoost) %>%
+  dplyr::select(ID, CMIN_XGBoost)
+
+param_distribution_XGBCMIN_10 <- param_distribution_10 %>%
+  dplyr::select(-any_of(c("CMIN_XGBoost"))) %>%
+  left_join(XGB_CMIN_distribution_10, by = "ID")
+```
+
+### $C_{max}$
+
+```{r xgboost-train-cmax-10, warning=FALSE, message=FALSE}
+XGB_results_cmax_10 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "CMIN_YEST2", "CMIN_YEST3","CMIN_YEST4", "CMIN_YEST5", "CMIN_YEST6","CMIN_YEST7", "CMIN_YEST8", "CMIN_YEST9","CMIN_YEST10", "TAD1", "TAD2", "TAD3", "TAD4", "TAD5", "TAD6", "TAD7", "TAD8", "TAD9", "TAD10"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "CMAX")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-cmax-10, warning=FALSE, message=FALSE}
+XGB_results_cmax_10$tune_plot_xgb # tuning
+XGB_results_cmax_10$final_wf_xgb # optimized hyperparameters
+XGB_VIP_cmax_10 <- XGB_results_cmax_10$xgb_vip # variable importance plot
+XGB_VIP_cmax_10
+
+final_xgb_fit_cmax_10 <- XGB_results_cmax_10$final_xgb_fit
+```
+
+```{r xgboost-test-cmax-10, warning=FALSE, message=FALSE}
+test_XGB_cmax_10_log <- xgb_test_post(final_fit = final_xgb_fit_cmax_10, test = test)
+test_XGB_cmax_10 <- test_XGB_cmax_10_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-cmax-10, warning=FALSE, message=FALSE}
+final_metrics_cmax_10 <- test_XGB_cmax_10 %>%
+  summarise(RMSE_CMAX = sqrt(mean((XGBoost - CMAX)^2,na.rm = TRUE)) / mean_CMAX * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_cmax_10)
+```
+
+```{r para-dist-cmax-10, warning=FALSE, message=FALSE}
+# Add CMAX distribution to the distribution table
+XGB_CMAX_distribution_10 <- test_XGB_cmax_10 %>%
+  rename(Cmax_XGBoost = XGBoost) %>%
+  dplyr::select(ID, Cmax_XGBoost)
+
+param_distribution_XGBCMAX_10 <- param_distribution_XGBCMIN_10 %>%
+  dplyr::select(-any_of(c("Cmax_XGBoost"))) %>%
+  left_join(XGB_CMAX_distribution_10, by = "ID")
+```
+
+### AUC
+
+```{r xgboost-train-auc-10, warning=FALSE, message=FALSE}
+XGB_results_auc_10 <- xgb_train_post(train = train, continuous_cov = c("WT", "CREAT", "AGE", "INF", "DOSE_ADM", "DUR", "CMIN_YEST1", "CMIN_YEST2", "CMIN_YEST3","CMIN_YEST4", "CMIN_YEST5", "CMIN_YEST6","CMIN_YEST7", "CMIN_YEST8", "CMIN_YEST9","CMIN_YEST10", "TAD1", "TAD2", "TAD3", "TAD4", "TAD5", "TAD6", "TAD7", "TAD8", "TAD9", "TAD10"), categorical_cov = c("BURN", "OBESE", "SEX", "ICU"), target = "AUC")
+```
+
+A variable importance plot is generated which show the contribution of
+different predictors to the results. Also, the tuning and hyperparameter
+optimization is visualized.
+
+```{r evaluate-xgboost-train-auc-10, warning=FALSE, message=FALSE}
+XGB_results_auc_10$tune_plot_xgb # tuning
+XGB_results_auc_10$final_wf_xgb # optimized hyperparameters
+XGB_VIP_auc_10 <- XGB_results_auc_10$xgb_vip # variable importance plot
+XGB_VIP_auc_10
+
+final_xgb_fit_auc_10 <- XGB_results_auc_10$final_xgb_fit
+```
+
+```{r xgboost-test-auc-10, warning=FALSE, message=FALSE}
+test_XGB_auc_10_log <- xgb_test_post(final_fit = final_xgb_fit_auc_10, test = test)
+
+test_XGB_auc_10 <- test_XGB_auc_10_log %>%
+  mutate(XGBoost = exp(XGBoost))
+```
+
+```{r evaluate-xgboost-test-auc-10, warning=FALSE, message=FALSE}
+final_metrics_auc_10 <- test_XGB_auc_10 %>%
+  summarise(RMSE_AUC = sqrt(mean((XGBoost - AUC)^2,na.rm = TRUE)) / mean_AUC * 100) %>%
+  mutate(Parameter = str_extract(names(.), "(?<=_).*")) %>%
+  rename_with(~ "value", starts_with("RMSE"))
+
+print(final_metrics_auc_10)
+
+obs10 <- bind_rows(final_metrics_cmin_10, final_metrics_cmax_10, final_metrics_auc_10) %>%
+  mutate(Method = "XGBoost", Obs = 10)
+```
+
+```{r para-dist-auc-10, warning=FALSE, message=FALSE}
+# Add AUC distribution to the distribution table
+XGB_AUC_distribution_10 <- test_XGB_auc_10 %>%
+  rename(AUC_XGBoost = XGBoost) %>%
+  dplyr::select(ID, AUC_XGBoost)
+
+param_distribution_XGBAUC_10 <- param_distribution_XGBCMAX_10 %>%
+  dplyr::select(-any_of(c("AUC_XGBoost"))) %>%
+  left_join(XGB_AUC_distribution_10, by = "ID")
+
+# Export param_distribution table
+write.csv(param_distribution_XGBAUC_10, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_10.csv"), row.names = F, quote = F)
+```
+
+
+```{r results-table, warning=FALSE, message=FALSE}
+# Bind together all the results and export them
+Multiple_observations_raw <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/Multiple_observations.csv"))
+
+final_res <- bind_rows(obs1, obs2, obs3, obs10) %>%
+  dplyr::select(Parameter, value, Method, Obs)
+
+Multiple_observations <- Multiple_observations_raw %>%
+  filter(!Method %in% c("XGBoost")) %>%
+  bind_rows(final_res)
+
+write.csv(Multiple_observations, "Multiple_observations.csv", quote = F, row.names = F)
+```

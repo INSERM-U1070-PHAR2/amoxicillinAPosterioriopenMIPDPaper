@@ -1,0 +1,555 @@
+---
+bibliography: references.bib
+editor_options: 
+  chunk_output_type: console
+editor: 
+  markdown: 
+    wrap: 72
+format:
+  html:
+    code-fold: true
+---
+
+# Simulation of concentrations and secondary PK parameters
+
+```{r load-packages}
+#| message: false
+#| warning: false
+install.packages("stp-brioche-R-package/openMIPD_0.0.6.tar.gz", repos = NULL, type = "source")
+
+library(openMIPD)
+library(mrgsolve)
+library(here)
+library(tidyverse)
+library(mapbayr)
+library(MESS)
+library(ggplot2)
+library(dplyr)
+library(patchwork) # To put different plots on the same grid
+library(tableone)
+library(knitr)
+library(here)
+
+here::i_am("amoxicillinaposterioripaper/Data/Simulation.qmd")
+```
+
+The objective is to simulate concentrations and secondary PK parameters
+(Cmax, Cmin & AUC) using the 4 validated PopPK models for amoxicillin.
+The 4 papers are:
+
+-   @Carlier2013-bq
+
+-   @fournier2018
+
+-   @mellon2020
+
+-   @rambaud2020
+
+The original Rambaud model was non-parametric which was approximated
+using a parametric model (details in "quarto/Rambaud_validation.html").
+
+The only route of administration is intravenous infusion.
+
+There are 8 different dosing schemes. For each model cohort the corresponding dosing scheme is used for simulation that was in the original article. For patients with renal failure (CRCL < 30 mL/min), a different dosing shceme is applied if it is explicited in the articles (i. e. Carlier, Fournier).
+
+Concentrations are simulated every 0.15 hours a 24-hour period (120-144 h).
+
+A standardized residual error model is used for the four models. A combined error model is calculated to account for analytical uncertainties and for background noise. The magnitude of the error is calculated based on the 95 % confidence intervals of 0.5 +/- 15 % (0.5 mg/L is the median and mode of the original additive errors) and 270 +/- 10 % (270 mg/L is the maximal simulated individual concentration).
+
+LLOQ:
+$$
+\text{LLOQ} = 0.5 \Rightarrow \text{CI} = [0.425, 0.575]
+$$
+
+$$
+0.075 = 1.96 \cdot \text{sd}
+$$
+
+$$
+\text{sd}^2 = 0.0014642
+$$
+
+$$
+\text{sd}_Y^2 = \text{IPRED}^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+$$
+
+$$
+\begin{aligned}
+0.0014642 &= 0.5^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2 \\
+          &= 0.25 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+\end{aligned}
+$$
+
+maximal IPRED:
+$$
+\text{IPRED}_{\max} = 270 \Rightarrow \text{CI} = [243, 297]
+$$
+
+$$
+27 = 1.96 \cdot \text{sd}
+$$
+
+$$
+\text{sd}^2 = 189.75
+$$
+
+$$
+\text{sd}_Y^2 = \text{IPRED}^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+$$
+
+$$
+\begin{aligned}
+189.75 &= 270^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2 \\
+       &= 72\,900 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+\end{aligned}
+$$
+
+Solving the system of two equations:
+$$
+\begin{aligned}
+189.7485 &= 72\,899.75 \cdot \sigma_{\text{prop}}^2 \\
+\sigma_{\text{prop}}^2 &= 0.0026
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+\sigma_{\text{add}}^2
+&= 0.0014642 - 0.25 \cdot 0.0026 \\
+&= 0.0008142 \;\text{mg/L}
+\end{aligned}
+$$
+
+```{r import-covariates, warning=FALSE, message=FALSE}
+# Import or generate the file with the covariates (COV)
+COV_raw <- read.csv(here("amoxicillinaposterioripaper/Data/COV.csv"), quote = "")
+set.seed(1958)
+```
+
+
+```{r median-covariates, warning=FALSE, message=FALSE}
+# A typical subject is added of each cohort to use later for the individual curves
+typical_subjects <- data.frame(ID = c(10007, 10008, 10009, 10010),
+           MODEL_COHORT = c("CARLIER", "FOURNIER", "MELLON", "RAMBAUD"),
+           WT = c(75, 73, 109, 77),
+           CREAT = c(0.7564, 0.7787, 0.6875, 1.0027),
+           BURN = c(0, 1, 0 ,0),
+           ICU = c(1, 1, 0, 1),
+           OBESE = c(0, 0, 1, 0),
+           BSA = c(1.929, 1.837, 2.136, 1.877),
+           AGE = c(63, 52, 52, 74),
+           SEX = c(0, 0, 1, 0),
+           HT = c(179, 168, 164, 170),
+           IR = c(0, 0, 0, 0))
+
+COV <- bind_rows(COV_raw,
+  typical_subjects)
+```
+
+First, the dataset needs to be created with all the information that
+mrgsolve needs for the simulation. In the function create_dosing_data,
+the input data is created for all the lines that contain an administered
+dose.
+
+```{r dosing-grid, warning=FALSE, message=FALSE}
+# Function to create dosing grid (lines where there is an administered dose)
+create_dosing_data <- function(id_range, amt, ii, rate, cmt, time_seq) {
+  COV1 <- COV %>% dplyr::filter(ID %in% id_range)
+  
+  ID <- id_range            # ID range for the regimen
+  
+  # Create base dosing data
+  dosing_data <- data.frame(
+    ID = ID,
+    amt = rep(amt, length(ID)),   # Dose amount in mg
+    ii = rep(ii, length(ID)),     # Interdose interval in h
+    rate = rep(rate, length(ID)), # Infusion rate
+    evid = rep(1, length(ID)),    # EVID
+    cmt = cmt                     # Compartment
+  )
+  
+  # Add covariates from COV.csv
+  dosing_data <- cbind(dosing_data, COV1[, setdiff(names(COV1), "ID")])
+  
+  # Repeat dosing data for all time points
+  dosing_repeated <- dosing_data[rep(1:nrow(dosing_data), each = length(time_seq)), ]
+  time <- rep(time_seq, times = length(ID))
+  
+  # Combine with time
+  final_dosing_data <- cbind(dosing_repeated, time)
+  return(final_dosing_data)
+}
+```
+
+Then, the information is created for all the lines, that do not contain
+a dose, but an observation.
+```{r observation-grid, warning=FALSE, message=FALSE}
+# Function to create observation grid (lines with concentration measurement)
+create_observation_data <- function(id_range) {
+  COV1 <- COV %>% dplyr::filter(ID %in% id_range)
+  ID <- id_range
+  
+  # 0 dose for observation lines
+  obs_data <- data.frame(
+    ID = ID,
+    amt = 0,
+    ii = 0,
+    rate = 0,
+    evid = 0,
+    cmt = "CENTRAL"
+  )
+  
+  # Add covariates
+  obs_data <- cbind(obs_data, COV1[, setdiff(names(COV1), "ID")])
+  
+  # An observation every hour from 120 hours
+  time_grid <- seq(from = 120, to = 144, by = 0.25)
+  
+  # Repeat observation data across all times
+  obs_repeated <- obs_data[rep(1:nrow(obs_data), each = length(time_grid)), ]
+  time <- rep(time_grid, times = length(ID))
+  
+  final_obs_data <- cbind(obs_repeated, time)
+  return(final_obs_data)
+}
+```
+
+Simulations are done using the mrgsolve models in .cpp format.
+
+```{r mrgsolve-simulation, warning=FALSE, message=FALSE}
+# Function to simulate based on mrgsolve models
+simulate_mrgsim <- function(sim_final, Mellon, interval) { # Mellon is used here as a synonyme for model
+  sim_results <- mrgsim(Mellon, sim_final, carry.out = "CREAT") %>% as.data.frame()
+  
+  return(sim_results)
+}
+```
+
+
+```{r finalized-dataset, warning=FALSE, message=FALSE}
+# Function to merge covariates and finalize
+finalize_results <- function(sim_results, id_range, model, dose, freq, dur) {
+  COV1 <- COV %>% dplyr::filter(ID %in% id_range)
+
+   cov_keep <- setdiff(names(COV1), c("ID", "CREAT"))  # drop time-varying covariates to avoid overwriting them
+
+  result <- sim_results %>%
+    left_join(COV1 %>%dplyr::select(ID, all_of(cov_keep)), by = "ID") %>%
+    mutate(MODEL = model,
+           DOSE_ADM = dose,
+           FREQ = freq,
+           DUR = dur) %>%
+    distinct(ID, TIME = time, .keep_all = TRUE)
+
+  return(result)
+}
+
+generate_model_regimen <- function(model_name, cpp_file, cpp_file_zero, regimens, sim_dur) {
+  model <- mread(model = cpp_file)
+  model_zero <- zero_re(model)
+    COV_raw <- read.csv("COV.csv", quote = "")
+  
+  COV <- bind_rows(COV_raw,
+  typical_subjects)
+
+  regimen_assignments <- list()
+
+  for (cohort_name in unique(COV$MODEL_COHORT)) {
+    cohort_cov <- COV %>% filter(MODEL_COHORT == cohort_name)
+    cohort_regimens <- regimens[sapply(regimens, function(x) x$model_cohort == cohort_name)]
+
+    for (ir_value in unique(cohort_cov$IR)) {
+      eligible_ids <- cohort_cov %>% filter(IR == ir_value) %>% pull(ID)
+
+      matched_regimens <- cohort_regimens[sapply(cohort_regimens, function(x)
+    x$ir_group == ir_value)]
+
+      id_splits <- split(eligible_ids, rep(1:length(matched_regimens), length.out = length(eligible_ids)))
+
+      for (i in seq_along(matched_regimens)) {
+        matched_regimens[[i]]$assigned_ids <- id_splits[[i]]
+        regimen_assignments <- append(regimen_assignments, list(matched_regimens[[i]]))
+      }
+    }
+  }
+
+  regimen_results <- list()
+  for (regimen in regimen_assignments) {
+    if (length(regimen$assigned_ids) == 0) next
+
+    dose <- regimen$dose
+    interval <- regimen$interval
+    duration <- regimen$duration
+    id_range <- regimen$assigned_ids
+
+    dosing_times <- seq(0, sim_dur - interval, by = interval)
+
+    dose_data <- create_dosing_data(
+      id_range = id_range,
+      amt = dose,
+      ii = interval,
+      rate = dose / duration,
+      cmt = "CENTRAL",
+      time_seq = dosing_times)
+
+    obs_data <- create_observation_data(id_range = id_range)
+    
+    sim_data_TV <- rbind(dose_data, obs_data) %>% arrange(ID, time, desc(evid))
+    
+    processed_data <- simulate_mrgsim(sim_data_TV, model, interval)
+    processed_data_zero <- simulate_mrgsim(sim_data_TV, model_zero, interval)
+
+    finalized_data <- finalize_results(
+      sim_results = processed_data,
+      id_range = id_range,
+      model = model_name,
+      dose = dose,
+      freq = interval,
+      dur = duration)
+
+    pred_data <- processed_data_zero %>%
+     dplyr::select(ID, time, PRED = IPRED, AUC_PRED = AUC, Cmax_PRED = Cmax)
+
+    merged_data <- finalized_data %>%
+      left_join(pred_data, by = c("ID", "time"))
+
+    regimen_results <- append(regimen_results, list(merged_data))
+  }
+
+  combined_results <- do.call(rbind, regimen_results)
+  return(combined_results)
+}
+```
+
+6 different dosing schemes are used depending on the model cohort. 
+
+```{r dosing-regimens, warning=FALSE, message=FALSE}
+# Define regimen parameters for different model cohorts.
+regimens <- list(
+  list(model_cohort = "CARLIER", ir_group = 0, dose = 1000, interval = 6, duration = 0.5),
+  list(model_cohort = "CARLIER", ir_group = 1, dose = 1000, interval = 8, duration = 0.5),
+  list(model_cohort = "FOURNIER", ir_group = 0, dose = 1000, interval = 8, duration = 1),
+  list(model_cohort = "MELLON", ir_group = 0, dose = 1000, interval = 6, duration = 0.5),
+  list(model_cohort = "RAMBAUD", ir_group = 0, dose = 12000, interval = 24, duration = 24),
+  list(model_cohort = "RAMBAUD", ir_group = 0, dose = 14000, interval = 24, duration = 24))
+
+# Total simulation time
+sim_dur <- 144
+```
+
+Finally, the simulations are done with each respective model, the
+results are merged and a MODEL column is added to identify the model
+used for the simulation of each concentration.
+
+```{r simulations-2, warning=FALSE, message=FALSE}
+results_Carlier <- generate_model_regimen("amox_Carlier", here("amoxicillinaposterioripaper/Data/amox_Carlier"), "amox_Carlier_zero", regimens, sim_dur)
+results_Fournier <- generate_model_regimen("amox_Fournier", here("amoxicillinaposterioripaper/Data/amox_Fournier"), "amox_Fournier_zero", regimens, sim_dur)
+results_Mellon <- generate_model_regimen("amox_Mellon", here("amoxicillinaposterioripaper/Data/amox_Mellon"), "amox_Mellon_zero", regimens, sim_dur)
+results_Rambaud <- generate_model_regimen("amox_Rambaud", here("amoxicillinaposterioripaper/Data/amox_Rambaud"), "amox_Rambaud_zero", regimens, sim_dur)
+
+# Combine results from the simulation
+all_results_multiple_obs_raw <- bind_rows(
+  results_Carlier,
+  results_Fournier,
+  results_Mellon,
+  results_Rambaud
+)
+
+# Add MODEL column indicating the model which is used for the simulation
+all_results_multiple_obs_raw <- all_results_multiple_obs_raw %>%
+  dplyr::mutate(MODEL = case_when(
+    MODEL == "amox_Carlier" ~ "CARLIER",
+    MODEL == "amox_Fournier" ~ "FOURNIER",
+     MODEL == "amox_Mellon" ~ "MELLON",
+    MODEL == "amox_Rambaud" ~ "RAMBAUD")
+  ) %>%
+  distinct()
+```
+
+Sampling times for the three incorporated concentrations are the previous trough concentration (120 h), the end of the infusion (120.5 or 121 h) and half hour after the end of infusion (121 or 121.5 h) from the same dosing interval, depending on the dosing regimen.
+
+The simulated data is divided into three parts. Half of it is used for training. A quarter is the so-called validation data is used for testing and another quarter the so-called test data is used as training data for the ensembling algorithm.
+
+```{r concentrations-same-dosing-interval, warning=FALSE, message=FALSE}
+AMOX_CMAX_dosing_interval <- all_results_multiple_obs_raw %>% 
+ dplyr::select(ID, TIME, PRED, IPRED, Y, WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT, BSA, TOVERMIC, MODEL, MODEL_COHORT, DOSE_ADM, FREQ, DUR, Vc, CL, Q, Vp, Cmax, AUC) %>%
+  distinct(ID, MODEL, TIME, IPRED, .keep_all = TRUE) %>%
+  group_by(ID, TIME, MODEL) %>%
+  slice(1) %>%
+  ungroup() %>%
+  mutate(REFERENCE = if_else(MODEL == MODEL_COHORT, 1, 0)) %>% # Add reference for own model cohort
+  filter(TIME >= 120) %>% # Filter for today
+  group_by(ID,TIME) %>%
+  mutate(IPRED = IPRED[REFERENCE == 1]) %>%
+  mutate(Y = Y[REFERENCE == 1]) %>%
+  ungroup() %>%
+  mutate(FLAG = case_when(TIME %in% c(120, 120.5, 121, 121.5, 122, 122.5, 123, 124, 125, 125.5) & FREQ == 6  ~ 1,
+                          TIME %in% c(120, 121, 121.5, 122, 123, 124, 125, 126, 127, 127.5) & FREQ == 8  ~ 1,
+                          TIME %in% c(120, 121, 121.5, 122, 123, 124, 125, 126, 127, 127.5) & FREQ == 24  ~ 1,
+                          TRUE ~ 0)) %>%  # Flag for measured concentration
+  group_by(ID) %>%
+  mutate(CMIN_IND = first(IPRED[TIME == 144])) %>%
+  mutate(CMAX = max(Cmax[TIME > 120 & REFERENCE == 1])) %>%
+  mutate(AUC = (max(AUC[TIME > 120 & REFERENCE == 1]) - AUC[TIME == 120  & REFERENCE == 1])) %>%
+  mutate(TOVERMIC_IND = ((TOVERMIC[TIME == 144 & REFERENCE == 1]) - TOVERMIC[TIME == 120 & REFERENCE == 1])/24 * 100) %>%
+  mutate(CL = CL[TIME == 144 & REFERENCE == 1]) %>%
+  mutate(Vc = Vc[TIME == 144 & REFERENCE == 1]) %>%
+  mutate(Q = Q[TIME == 144 & REFERENCE == 1]) %>%
+  mutate(Vp = Vp[TIME == 144 & REFERENCE == 1]) %>%
+  ungroup() %>%
+  mutate(SEX_CAT = case_when(
+      SEX == 0 ~ "M",
+      SEX == 1 ~ "F")) %>%
+  mutate(INF = 24/FREQ)
+
+AMOX_CMAX_dosing_interval$CRCL <- mapply(estimate_GFR, AMOX_CMAX_dosing_interval$AGE, AMOX_CMAX_dosing_interval$CREAT, SEX = AMOX_CMAX_dosing_interval$SEX_CAT)
+
+# Convert ml/min/1.73 m2 to ml/min
+AMOX_CMAX_dosing_interval <- AMOX_CMAX_dosing_interval %>%
+  mutate(CRCL = CRCL * (BSA/1.73)) %>%
+  mutate(CRCL_cat = case_when(CRCL < 30  ~ "CKD stage 4-5",
+                              CRCL < 60 & CRCL >= 30  ~ "CKD stage 3",
+                              CRCL < 90 & CRCL >= 60  ~ "CKD stage 2",
+                              CRCL < 130 & CRCL >= 90  ~ "CKD stage 1",
+                              CRCL >= 130 ~ "ARC"))
+
+AMOX_CMAX_dosing_interval_PINN <- AMOX_CMAX_dosing_interval %>%
+  filter(REFERENCE == 1) %>%
+  mutate(start_time = floor(TIME / FREQ) * FREQ,
+         end_time = start_time + DUR,
+         RATE = if_else(TIME >= start_time & TIME < end_time, DOSE_ADM / DUR, 0)) %>%
+  dplyr::select(ID, TIME, IPRED, Y, WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT, TOVERMIC_IND, DOSE_ADM, FREQ, DUR, CMIN_IND, CMAX, AUC, RATE, CL, Vc, Q, Vp, CRCL, INF, CRCL_cat, MODEL_COHORT, FLAG) %>%
+  mutate(INF = 24/FREQ) %>%
+  mutate(DAILY_DOSE = DOSE_ADM*INF) %>%
+ group_by(ID) %>%
+  mutate(
+    CMIN_YEST1 = Y[TIME == 120] |> first(),
+    CMIN_YEST2 = Y[
+      TIME == if_else(FREQ == 6, 120.5, 121)
+    ] |> first(),
+    CMIN_YEST3 = Y[
+      TIME == if_else(FREQ == 6, 121, 121.5)
+    ] |> first(),
+    CMIN_YEST4 = Y[
+      TIME == if_else(FREQ == 6, 121.5, 122)
+    ] |> first(),
+    CMIN_YEST5 = Y[
+      TIME == if_else(FREQ == 6, 122, 123)
+    ] |> first(),
+    CMIN_YEST6 = Y[
+      TIME == if_else(FREQ == 6, 122.5, 124)
+    ] |> first(),
+    CMIN_YEST7 = Y[
+      TIME == if_else(FREQ == 6, 123, 125)
+    ] |> first(),
+    CMIN_YEST8 = Y[
+      TIME == if_else(FREQ == 6, 124, 126)
+    ] |> first(),
+    CMIN_YEST9 = Y[
+      TIME == if_else(FREQ == 6, 125, 127)
+    ] |> first(),
+     CMIN_YEST10 = Y[
+      TIME == if_else(FREQ == 6, 125.5, 127.5)
+    ] |> first()) %>%
+  ungroup() %>%
+  mutate(TIME = TIME %% 24) %>%
+  group_by(ID, TIME) %>%
+  slice(if (n() >= 2) 2 else 1) %>%
+  ungroup() %>%
+  mutate(FLAG = if_else(TIME == 0, 1, FLAG)) %>%
+  mutate(TAD1 = 0) %>% # Add time after dose for the first concentration
+  mutate(TAD2 = ifelse(FREQ == 6, 0.5, 1)) %>% # Time after dose for the second concentration
+  mutate(TAD3 = ifelse(FREQ == 6, 1, 1.5)) %>% # Time after dose for the third concentration
+  mutate(TAD4 = ifelse(FREQ == 6, 1.5, 2)) %>%
+  mutate(TAD5 = ifelse(FREQ == 6, 2, 3)) %>%
+  mutate(TAD6 = ifelse(FREQ == 6, 2.5, 4)) %>%
+  mutate(TAD7 = ifelse(FREQ == 6, 3, 5)) %>%
+  mutate(TAD8 = ifelse(FREQ == 6, 4, 6)) %>%
+  mutate(TAD9 = ifelse(FREQ == 6, 5, 7)) %>%
+  mutate(TAD10 = ifelse(FREQ == 6, 5.5, 7.5))
+ 
+
+# Divide the data to training, test, and validation sets
+CMIN_test <- AMOX_CMAX_dosing_interval_PINN %>%
+  dplyr::filter(
+    ID %% 100 >= 1 & ID %% 100 <= 6 |
+      ID %% 100 >= 26 & ID %% 100 <= 31 |
+      ID %% 100 >= 51 & ID %% 100 <= 56 |
+      ID %% 100 >= 76 & ID %% 100 <= 81)
+
+CMIN_train <- AMOX_CMAX_dosing_interval_PINN %>%
+  dplyr::filter(
+    ID %% 100 >= 13 & ID %% 100 <= 25 |
+      ID %% 100 >= 38 & ID %% 100 <= 50 |
+      ID %% 100 >= 63 & ID %% 100 <= 75 |
+      ID %% 100 >= 88 & ID %% 100 <= 100)
+
+CMIN_valid <- AMOX_CMAX_dosing_interval_PINN %>%
+  dplyr::filter(
+    ID %% 100 >= 7 & ID %% 100 <= 12 |
+      ID %% 100 >= 32 & ID %% 100 <= 37 |
+      ID %% 100 >= 57 & ID %% 100 <= 62 |
+      ID %% 100 >= 82 & ID %% 100 <= 87)
+
+# Dataset identifyer
+CMIN_train_compare <- CMIN_train %>% mutate(Dataset = "Train")
+CMIN_test_compare <- CMIN_test %>% mutate(Dataset = "Test")
+
+# Export to csv
+write.csv(CMIN_train, here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_PINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_test, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_PINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_valid, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PINN.csv"), row.names = FALSE, quote = FALSE)
+
+AMOX_CMAX_dosing_interval_PopPK <- AMOX_CMAX_dosing_interval %>%
+   filter(
+    TIME %in% c(120, 144) |
+      (FREQ == 6  & TIME %in% c(120.5, 121, 121.5, 122, 122.5, 123, 124, 125, 125.5)) |
+      (FREQ %in% c(8, 24) & TIME %in% c(121, 121.5, 122, 123, 124, 125, 126, 127, 127.5))) %>%
+  arrange(ID, TIME) %>%
+  dplyr::select(ID, TIME, IPRED, Y, WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT, TOVERMIC_IND, MODEL, MODEL_COHORT, DOSE_ADM, FREQ, DUR, Vc, CL, Q, Vp, REFERENCE, CMIN_IND, CMAX, AUC, CRCL, INF, CRCL_cat, FLAG) %>%
+  rename(CMAX_IND = CMAX, AUC_IND = AUC) %>%
+  group_by(ID, MODEL, TIME) %>%
+  slice(if (n() >= 2) 2 else 1) %>%
+  ungroup()
+  
+CMAX_valid_PopPK <- AMOX_CMAX_dosing_interval_PopPK %>%
+  dplyr::filter(
+    ID %% 100 >= 7 & ID %% 100 <= 12 |
+      ID %% 100 >= 32 & ID %% 100 <= 37 |
+      ID %% 100 >= 57 & ID %% 100 <= 62 |
+      ID %% 100 >= 82 & ID %% 100 <= 87)
+  
+write.csv(CMAX_valid_PopPK, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"), row.names = FALSE, quote = FALSE)
+
+CMAX_test_PopPK <- AMOX_CMAX_dosing_interval_PopPK %>%
+  dplyr::filter(
+    ID %% 100 >= 1 & ID %% 100 <= 6 |
+      ID %% 100 >= 26 & ID %% 100 <= 31 |
+      ID %% 100 >= 51 & ID %% 100 <= 56 |
+      ID %% 100 >= 76 & ID %% 100 <= 81)
+  
+write.csv(CMAX_test_PopPK, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_PopPK.csv"), row.names = FALSE, quote = FALSE)
+
+NN_train <- CMIN_train %>%
+  group_by(ID) %>%
+  slice(1) %>%
+  ungroup
+
+write.csv(NN_train, here("amoxicillinaposterioripaper/Data/NN_train.csv"), row.names = FALSE, quote = FALSE)
+
+NN_valid <- CMIN_valid %>%
+  group_by(ID) %>%
+  slice(1) %>%
+  ungroup
+
+write.csv(NN_valid, here("amoxicillinaposterioripaper/Data/NN_valid.csv"), row.names = FALSE, quote = FALSE)
+
+NN_test <- CMIN_test %>%
+  group_by(ID) %>%
+  slice(1) %>%
+  ungroup
+
+write.csv(NN_test, here("amoxicillinaposterioripaper/Data/NN_test.csv"), row.names = FALSE, quote = FALSE)
+```
+
+
