@@ -3794,7 +3794,7 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb200-36"><a href="#cb200-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">MdAPE =</span> <span class="fu">median</span>(<span class="fu">abs</span>(ratio <span class="sc">-</span> <span class="dv">1</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>,</span>
 <span id="cb200-37"><a href="#cb200-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
 <span id="cb200-38"><a href="#cb200-38" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
-<span id="cb200-39"><a href="#cb200-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MdAPE_label =</span> <span class="fu">paste0</span>(<span class="fu">round</span>(MdAPE, <span class="dv">0</span>)))</span>
+<span id="cb200-39"><a href="#cb200-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MdAPE_label =</span> <span class="fu">paste0</span>(<span class="fu">round</span>(MdAPE, <span class="dv">1</span>)))</span>
 <span id="cb200-40"><a href="#cb200-40" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb200-41"><a href="#cb200-41" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb200-42"><a href="#cb200-42" aria-hidden="true" tabindex="-1"></a>combined_boxplot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(combined_data,</span>
@@ -3918,7 +3918,7 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb202-10"><a href="#cb202-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
 <span id="cb202-11"><a href="#cb202-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">MdAPE =</span> <span class="fu">median</span>(<span class="fu">abs</span>(ratio <span class="sc">-</span> <span class="dv">1</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>,</span>
 <span id="cb202-12"><a href="#cb202-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb202-13"><a href="#cb202-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MdAPE_label =</span> <span class="fu">paste0</span>(<span class="fu">round</span>(MdAPE, <span class="dv">1</span>)))</span>
+<span id="cb202-13"><a href="#cb202-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MdAPE_label =</span> <span class="fu">paste0</span>(<span class="fu">round</span>(MdAPE, <span class="dv">2</span>)))</span>
 <span id="cb202-14"><a href="#cb202-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb202-15"><a href="#cb202-15" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb202-16"><a href="#cb202-16" aria-hidden="true" tabindex="-1"></a>combined_boxplot_crcl <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(combined_data_filt,</span>

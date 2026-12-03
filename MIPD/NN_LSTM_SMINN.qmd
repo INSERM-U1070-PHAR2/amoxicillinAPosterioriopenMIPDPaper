@@ -1846,7 +1846,7 @@ mdape_data <- combined_data %>%
     MdAPE = median(abs(ratio - 1), na.rm = TRUE) * 100,
     .groups = "drop"
   ) %>%
-  mutate(MdAPE_label = paste0(round(MdAPE, 0)))
+  mutate(MdAPE_label = paste0(round(MdAPE, 1)))
 
 
 combined_boxplot <- ggplot(combined_data,
@@ -1954,7 +1954,7 @@ mdape_data_crcl <- combined_data_filt %>%
   summarise(
     MdAPE = median(abs(ratio - 1), na.rm = TRUE) * 100,
     .groups = "drop") %>%
-  mutate(MdAPE_label = paste0(round(MdAPE, 1)))
+  mutate(MdAPE_label = paste0(round(MdAPE, 2)))
 
 
 combined_boxplot_crcl <- ggplot(combined_data_filt,
