@@ -157,7 +157,7 @@ window.document.addEventListener("DOMContentLoaded", function () {
         }, 201);
       }
 
-      if (window.Headroom && sidebar.classList.contains("sidebar-unpinned")) {
+      if (window.Headroom && sidebar.classList.contains("sidebar-unsminned")) {
         sidebar.style.top = "0";
         sidebar.style.maxHeight = "100vh";
       } else {
@@ -209,7 +209,7 @@ window.document.addEventListener("DOMContentLoaded", function () {
           ".sidebar, .headroom-target"
         );
         sidebars.forEach((sidebar) => {
-          sidebar.classList.remove("sidebar-unpinned");
+          sidebar.classList.remove("sidebar-unsminned");
         });
         updateDocumentOffset();
       },
@@ -218,7 +218,7 @@ window.document.addEventListener("DOMContentLoaded", function () {
           ".sidebar, .headroom-target"
         );
         sidebars.forEach((sidebar) => {
-          sidebar.classList.add("sidebar-unpinned");
+          sidebar.classList.add("sidebar-unsminned");
         });
         updateDocumentOffset();
       },

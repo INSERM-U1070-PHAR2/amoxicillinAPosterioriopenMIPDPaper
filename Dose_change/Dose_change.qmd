@@ -628,15 +628,15 @@ NN_summary <- tibble(
   mutate(Parameter = "AUC")
 ```
 
-## PINN
+## SMINN
 
 ### Scenario 1
 
-```{r pinn-1, warning=FALSE, message=FALSE}
-PINN_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_0.csv"))
+```{r sminn-1, warning=FALSE, message=FALSE}
+SMINN_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_0.csv"))
 
 # Calculate AUC
-secondary_PK_PINN_1 <- PINN_0 %>%
+secondary_PK_SMINN_1 <- SMINN_0 %>%
   group_by(ID) %>%
  summarise(
     AUC_PRED   = trapz(TIME, C_PHYS)) %>%
@@ -648,23 +648,23 @@ orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
   distinct() %>%
   drop_na() %>%
-  left_join(secondary_PK_PINN_1, by = "ID") %>%
+  left_join(secondary_PK_SMINN_1, by = "ID") %>%
   mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
   filter(RATIO_AUC < 1000)
 
-mean_AUC1_PINN <- mean(orig_1$RATIO_AUC)
-mean_AUC1_PINN
-CI_AUC1_PINN <- t.test(orig_1$RATIO_AUC)$conf.int
-CI_AUC1_PINN
+mean_AUC1_SMINN <- mean(orig_1$RATIO_AUC)
+mean_AUC1_SMINN
+CI_AUC1_SMINN <- t.test(orig_1$RATIO_AUC)$conf.int
+CI_AUC1_SMINN
 ```
 
 ### Scenario 2
 
-```{r pinn-2, warning=FALSE, message=FALSE}
-PINN_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_01.csv"))
+```{r sminn-2, warning=FALSE, message=FALSE}
+SMINN_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_01.csv"))
 
 # Calculate AUC
-secondary_PK_PINN_2 <- PINN_01 %>%
+secondary_PK_SMINN_2 <- SMINN_01 %>%
   group_by(ID) %>%
  summarise(
     AUC_PRED   = trapz(TIME, C_PHYS)) %>%
@@ -674,21 +674,21 @@ orig_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
   distinct() %>%
   drop_na() %>%
-  left_join(secondary_PK_PINN_2, by = "ID") %>%
+  left_join(secondary_PK_SMINN_2, by = "ID") %>%
   mutate(RATIO_AUC = AUC_PRED/AUC_IND)
 
-mean_AUC2_PINN <- mean(orig_2$RATIO_AUC)
-mean_AUC2_PINN
-CI_AUC2_PINN <- t.test(orig_2$RATIO_AUC)$conf.int
-CI_AUC2_PINN
+mean_AUC2_SMINN <- mean(orig_2$RATIO_AUC)
+mean_AUC2_SMINN
+CI_AUC2_SMINN <- t.test(orig_2$RATIO_AUC)$conf.int
+CI_AUC2_SMINN
 ```
 ### Scenario 3
 
-```{r pinn-3, warning=FALSE, message=FALSE}
-PINN_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_1.csv"))
+```{r sminn-3, warning=FALSE, message=FALSE}
+SMINN_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_1.csv"))
 
 # Calculate AUC
-secondary_PK_PINN_3 <- PINN_1 %>%
+secondary_PK_SMINN_3 <- SMINN_1 %>%
   group_by(ID) %>%
  summarise(
     AUC_PRED   = trapz(TIME, C_PHYS)) %>%
@@ -698,23 +698,23 @@ orig_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
   distinct() %>%
   drop_na() %>%
-  left_join(secondary_PK_PINN_3, by = "ID") %>%
+  left_join(secondary_PK_SMINN_3, by = "ID") %>%
   mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
   filter(RATIO_AUC < 1000)
 
-mean_AUC3_PINN <- mean(orig_3$RATIO_AUC)
-mean_AUC3_PINN
-CI_AUC3_PINN <- t.test(orig_3$RATIO_AUC)$conf.int
-CI_AUC3_PINN
+mean_AUC3_SMINN <- mean(orig_3$RATIO_AUC)
+mean_AUC3_SMINN
+CI_AUC3_SMINN <- t.test(orig_3$RATIO_AUC)$conf.int
+CI_AUC3_SMINN
 ```
 
 ### Scenario 4
 
-```{r pinn-4, warning=FALSE, message=FALSE}
-PINN_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_10.csv"))
+```{r sminn-4, warning=FALSE, message=FALSE}
+SMINN_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_10.csv"))
 
 # Calculate AUC
-secondary_PK_PINN_4 <- PINN_10 %>%
+secondary_PK_SMINN_4 <- SMINN_10 %>%
   group_by(ID) %>%
  summarise(
     AUC_PRED   = trapz(TIME, C_PHYS)) %>%
@@ -724,22 +724,22 @@ orig_4 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
   distinct() %>%
   drop_na() %>%
-  left_join(secondary_PK_PINN_4, by = "ID") %>%
+  left_join(secondary_PK_SMINN_4, by = "ID") %>%
   mutate(RATIO_AUC = AUC_PRED/AUC_IND)
 
-mean_AUC4_PINN <- mean(orig_4$RATIO_AUC)
-mean_AUC4_PINN
-CI_AUC4_PINN <- t.test(orig_4$RATIO_AUC)$conf.int
-CI_AUC4_PINN
+mean_AUC4_SMINN <- mean(orig_4$RATIO_AUC)
+mean_AUC4_SMINN
+CI_AUC4_SMINN <- t.test(orig_4$RATIO_AUC)$conf.int
+CI_AUC4_SMINN
 ```
 
 ### Scenario 5
 
-```{r pinn-5, warning=FALSE, message=FALSE}
-PINN_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/PINN_50.csv"))
+```{r sminn-5, warning=FALSE, message=FALSE}
+SMINN_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_50.csv"))
 
 # Calculate AUC
-secondary_PK_PINN_5 <- PINN_50 %>%
+secondary_PK_SMINN_5 <- SMINN_50 %>%
   group_by(ID) %>%
  summarise(
     AUC_PRED   = trapz(TIME, C_PHYS)) %>%
@@ -749,39 +749,39 @@ orig_5 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
   distinct() %>%
   drop_na() %>%
-  left_join(secondary_PK_PINN_5, by = "ID") %>%
+  left_join(secondary_PK_SMINN_5, by = "ID") %>%
   mutate(RATIO_AUC = AUC_PRED/AUC_IND)
 
-mean_AUC5_PINN <- mean(orig_5$RATIO_AUC)
-mean_AUC5_PINN
-CI_AUC5_PINN <- t.test(orig_5$RATIO_AUC)$conf.int
-CI_AUC5_PINN
+mean_AUC5_SMINN <- mean(orig_5$RATIO_AUC)
+mean_AUC5_SMINN
+CI_AUC5_SMINN <- t.test(orig_5$RATIO_AUC)$conf.int
+CI_AUC5_SMINN
 ```
 
-```{r pinn-table, warning=FALSE, message=FALSE}
-PINN_summary <- tibble(
+```{r sminn-table, warning=FALSE, message=FALSE}
+SMINN_summary <- tibble(
   Train = factor(
     c(0, 0.1, 1, 10, 50),
     levels = c(0, 0.1, 1, 10, 50)),
   mean = c(
-    mean_AUC1_PINN,
-    mean_AUC2_PINN,
-    mean_AUC3_PINN,
-    mean_AUC4_PINN,
-    mean_AUC5_PINN),
+    mean_AUC1_SMINN,
+    mean_AUC2_SMINN,
+    mean_AUC3_SMINN,
+    mean_AUC4_SMINN,
+    mean_AUC5_SMINN),
   lower = c(
-    CI_AUC1_PINN[1],
-    CI_AUC2_PINN[1],
-    CI_AUC3_PINN[1],
-    CI_AUC4_PINN[1],
-    CI_AUC5_PINN[1]),
+    CI_AUC1_SMINN[1],
+    CI_AUC2_SMINN[1],
+    CI_AUC3_SMINN[1],
+    CI_AUC4_SMINN[1],
+    CI_AUC5_SMINN[1]),
   upper = c(
-    CI_AUC1_PINN[2],
-    CI_AUC2_PINN[2],
-    CI_AUC3_PINN[2],
-    CI_AUC4_PINN[2],
-    CI_AUC5_PINN[2])) %>%
-  mutate(Method = "PINN") %>%
+    CI_AUC1_SMINN[2],
+    CI_AUC2_SMINN[2],
+    CI_AUC3_SMINN[2],
+    CI_AUC4_SMINN[2],
+    CI_AUC5_SMINN[2])) %>%
+  mutate(Method = "SMINN") %>%
   mutate(Parameter = "AUC")
 ```
 
@@ -945,7 +945,7 @@ NN_ODE_summary <- tibble(
 
 ```{r final-graph, warning=FALSE, message=FALSE}
 # Put together the results in a table
-all_summary_dose_change <- bind_rows(XGBoost_summary, LSTM_summary, NN_summary, PINN_summary) %>%
+all_summary_dose_change <- bind_rows(XGBoost_summary, LSTM_summary, NN_summary, SMINN_summary) %>%
   filter(Parameter=="AUC")
 
 extrapolability_dose_change <- ggplot(all_summary_dose_change,
@@ -963,14 +963,14 @@ extrapolability_dose_change <- ggplot(all_summary_dose_change,
       "LSTM" = "darkorange4",
       "NN"  = "#F37735",
       "XGBoost"  = "darkslategray",
-      "PINN"  = "#A91A27")) +
+      "SMINN"  = "#A91A27")) +
   scale_shape_manual(
     values = c(
       #"NN_ODE"     = 20,
       "LSTM" = 17, # triangle
       "NN" = 16, # circle
       "XGBoost" = 15, # square
-      "PINN" = 18)) + # carreau
+      "SMINN" = 18)) + # carreau
   labs(x = "% of halved dose in training data",
     y = "Predicted/observed AUC ratio with 95 % confidence interval",
     color = "Method",

@@ -24,7 +24,7 @@ book:
       chapters:
         - MIPD/Model_averaging.qmd
         - MIPD/XGB.qmd
-        - MIPD/NN_LSTM_PINN.qmd
+        - MIPD/NN_LSTM_SMINN.qmd
     - part: "Dose change experiment"
       chapters:
         - Dose_change/Dose_change.qmd

@@ -34,7 +34,7 @@ Multiple_observations <- Multiple_observations_raw %>%
     Parameter = factor(Parameter, levels = c("AUC", "CMAX", "CMIN")),
     Method = factor(
       Method,
-      levels = c( "Averaging", "XGBoost", "NN", "LSTM", "PINN")),
+      levels = c( "Averaging", "XGBoost", "NN", "LSTM", "SMINN")),
     Obs = factor(Obs, levels = c(1, 2, 3, 10)))
 
 mult_obs <- ggplot(
@@ -99,7 +99,7 @@ Multiple_observations <- Multiple_observations_raw %>%
     Parameter = factor(Parameter, levels = c("AUC", "CMAX", "CMIN")),
     Method = factor(
       Method,
-      levels = c("Averaging", "Carlier", "Fournier", "Mellon", "Rambaud", "XGBoost", "NN", "LSTM", "PINN", "NN_ODE")),
+      levels = c("Averaging", "Carlier", "Fournier", "Mellon", "Rambaud", "XGBoost", "NN", "LSTM", "SMINN", "NN_ODE")),
     Obs = factor(Obs, levels = c(1, 2, 3, 10)))
 
 mult_obs_single <- ggplot(
@@ -165,7 +165,7 @@ Multiple_observations <- Multiple_observations_raw %>%
     Parameter = factor(Parameter, levels = c("AUC", "CMAX", "CMIN")),
     Method = factor(
       Method,
-      levels = c("Averaging", "Carlier", "Fournier", "Mellon", "Rambaud", "XGBoost", "NN", "LSTM", "PINN", "NN_ODE")),
+      levels = c("Averaging", "Carlier", "Fournier", "Mellon", "Rambaud", "XGBoost", "NN", "LSTM", "SMINN", "NN_ODE")),
     Obs = factor(Obs, levels = c(1, 2, 3, 10))) %>%
   filter(Obs == 1)
 
@@ -216,7 +216,7 @@ Multiple_observations_LLOQ <- Multiple_observations_raw %>%
   mutate(
     Method = factor(
       Method,
-      levels = c("Averaging", "Carlier", "Fournier", "Mellon", "Rambaud", "XGBoost", "NN", "LSTM", "PINN","NN_ODE")),
+      levels = c("Averaging", "Carlier", "Fournier", "Mellon", "Rambaud", "XGBoost", "NN", "LSTM", "SMINN","NN_ODE")),
     Obs = factor(Obs, levels = c(1, 2, 3, 10)))
 
 lloq <- ggplot(
@@ -260,12 +260,12 @@ ggsave(here("amoxicillinaposterioripaper/Figures/LLOQ.jpg"), plot = lloq, width 
 
 typical_subjects <- read.csv(here("amoxicillinaposterioripaper/MIPD/typical_subjects.csv"))
 
-colours_typical <- c("Carlier" = "blue", "Fournier" = "cyan3", "Mellon" = "violet", "Rambaud" = "#619cff","Averaging" = "darkmagenta", "PINN" = "#A91A27",  "LSTM"  = "darkorange4", "NN_ODE" = "#f37735", "True" = "chartreuse2" )
+colours_typical <- c("Carlier" = "blue", "Fournier" = "cyan3", "Mellon" = "violet", "Rambaud" = "#619cff","Averaging" = "darkmagenta", "SMINN" = "#A91A27",  "LSTM"  = "darkorange4", "NN_ODE" = "#f37735", "True" = "chartreuse2" )
 
 typical_long <- typical_subjects %>%
   pivot_longer(
     cols = c(Averaging, Carlier, Fournier, Mellon,
-             Rambaud, LSTM, PINN, NN_ODE, True),
+             Rambaud, LSTM, SMINN, NN_ODE, True),
     names_to = "Method",
     values_to = "Concentration")
    #filter(!Method %in% c("Carlier", "Fournier", "Mellon", "Rambaud", "NN_ODE"))
@@ -301,7 +301,7 @@ ggsave(here("amoxicillinaposterioripaper/Figures/typical_subjects_single.jpg"), 
 
 typical_long_av <- typical_subjects %>%
   pivot_longer(
-    cols = c(Averaging, LSTM, PINN, NN_ODE, True),
+    cols = c(Averaging, LSTM, SMINN, NN_ODE, True),
     names_to = "Method",
     values_to = "Concentration")
 #filter(!Method %in% c("Carlier", "Fournier", "Mellon", "Rambaud", "NN_ODE"))

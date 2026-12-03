@@ -413,7 +413,7 @@ AMOX_CMAX_dosing_interval <- AMOX_CMAX_dosing_interval %>%
                               CRCL < 130 & CRCL >= 90  ~ "CKD stage 1",
                               CRCL >= 130 ~ "ARC"))
 
-AMOX_CMAX_dosing_interval_PINN <- AMOX_CMAX_dosing_interval %>%
+AMOX_CMAX_dosing_interval_SMINN <- AMOX_CMAX_dosing_interval %>%
   filter(REFERENCE == 1) %>%
   mutate(start_time = floor(TIME / FREQ) * FREQ,
          end_time = start_time + DUR,
@@ -470,21 +470,21 @@ AMOX_CMAX_dosing_interval_PINN <- AMOX_CMAX_dosing_interval %>%
  
 
 # Divide the data to training, test, and validation sets
-CMIN_test <- AMOX_CMAX_dosing_interval_PINN %>%
+CMIN_test <- AMOX_CMAX_dosing_interval_SMINN %>%
   dplyr::filter(
     ID %% 100 >= 1 & ID %% 100 <= 6 |
       ID %% 100 >= 26 & ID %% 100 <= 31 |
       ID %% 100 >= 51 & ID %% 100 <= 56 |
       ID %% 100 >= 76 & ID %% 100 <= 81)
 
-CMIN_train <- AMOX_CMAX_dosing_interval_PINN %>%
+CMIN_train <- AMOX_CMAX_dosing_interval_SMINN %>%
   dplyr::filter(
     ID %% 100 >= 13 & ID %% 100 <= 25 |
       ID %% 100 >= 38 & ID %% 100 <= 50 |
       ID %% 100 >= 63 & ID %% 100 <= 75 |
       ID %% 100 >= 88 & ID %% 100 <= 100)
 
-CMIN_valid <- AMOX_CMAX_dosing_interval_PINN %>%
+CMIN_valid <- AMOX_CMAX_dosing_interval_SMINN %>%
   dplyr::filter(
     ID %% 100 >= 7 & ID %% 100 <= 12 |
       ID %% 100 >= 32 & ID %% 100 <= 37 |
@@ -496,9 +496,9 @@ CMIN_train_compare <- CMIN_train %>% mutate(Dataset = "Train")
 CMIN_test_compare <- CMIN_test %>% mutate(Dataset = "Test")
 
 # Export to csv
-write.csv(CMIN_train, here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_PINN.csv"), row.names = FALSE, quote = FALSE)
-write.csv(CMIN_test, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_PINN.csv"), row.names = FALSE, quote = FALSE)
-write.csv(CMIN_valid, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_train, here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_test, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_valid, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
 
 AMOX_CMAX_dosing_interval_PopPK <- AMOX_CMAX_dosing_interval %>%
    filter(

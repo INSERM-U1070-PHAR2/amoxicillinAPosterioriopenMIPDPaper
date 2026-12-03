@@ -32,8 +32,8 @@ BASE_COVARS = ["WT","CREAT","BURN","ICU","OBESE","AGE","SEX","CMIN_YEST1","TAD1"
 ROOT = Path(__file__).resolve().parents[3]
 
 # Import training and test data
-TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_PINN.csv")
-TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PINN.csv")
+TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv")
+TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN.csv")
 
 # Format data
 def build_sequences(df):

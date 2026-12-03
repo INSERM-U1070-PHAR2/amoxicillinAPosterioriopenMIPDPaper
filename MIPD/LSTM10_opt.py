@@ -36,8 +36,8 @@ lrs = [0.001, 0.01]
 
 ROOT = Path(__file__).resolve().parents[2]
 
-TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_PINN.csv")
-TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PINN.csv")
+TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv")
+TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN.csv")
 
 train_df = pd.read_csv(TRAIN)
 test_df = pd.read_csv(TEST)

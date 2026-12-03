@@ -22,8 +22,8 @@ DEVICE = torch.device("cpu")
 
 ROOT = Path(__file__).resolve().parents[2]
 
-TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_PINN.csv")
-TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PINN.csv")
+TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv")
+TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN.csv")
 
 SEQ_LEN = 96 # number of samples in today's time-concentration curve
 DT = 0.25  # sampling interval (hours)
@@ -528,7 +528,7 @@ fig.legend(
 plt.tight_layout(rect=[0, 0, 1, 0.95])
 
 plt.savefig(
-    "PINN_2_training.jpg",
+    "SMINN_2_training.jpg",
     dpi=600,
     bbox_inches="tight")
 

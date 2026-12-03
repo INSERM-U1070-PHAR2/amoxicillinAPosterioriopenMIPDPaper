@@ -398,7 +398,7 @@ AMOX_CMAX_dosing_interval <- AMOX_CMAX_dosing_interval %>%
                               CRCL < 130 & CRCL >= 90  ~ "CKD stage 1",
                               CRCL >= 130 ~ "ARC"))
 
-AMOX_CMAX_dosing_interval_PINN <- AMOX_CMAX_dosing_interval %>%
+AMOX_CMAX_dosing_interval_SMINN <- AMOX_CMAX_dosing_interval %>%
   filter(REFERENCE == 1) %>%
   mutate(start_time = floor(TIME / FREQ) * FREQ,
          end_time = start_time + DUR,
@@ -427,7 +427,7 @@ AMOX_CMAX_dosing_interval_PINN <- AMOX_CMAX_dosing_interval %>%
  
 
 # Divide the data to training, test, and validation sets
-CMIN_test <- AMOX_CMAX_dosing_interval_PINN %>%
+CMIN_test <- AMOX_CMAX_dosing_interval_SMINN %>%
   dplyr::filter(
     ID %% 100 >= 1 & ID %% 100 <= 6 |
       ID %% 100 >= 26 & ID %% 100 <= 31 |
@@ -435,7 +435,7 @@ CMIN_test <- AMOX_CMAX_dosing_interval_PINN %>%
       ID %% 100 >= 76 & ID %% 100 <= 81
   )
 
-CMIN_train <- AMOX_CMAX_dosing_interval_PINN %>%
+CMIN_train <- AMOX_CMAX_dosing_interval_SMINN %>%
   dplyr::filter(
     ID %% 100 >= 13 & ID %% 100 <= 25 |
       ID %% 100 >= 38 & ID %% 100 <= 50 |
@@ -443,7 +443,7 @@ CMIN_train <- AMOX_CMAX_dosing_interval_PINN %>%
       ID %% 100 >= 88 & ID %% 100 <= 100
   )
 
-CMIN_valid <- AMOX_CMAX_dosing_interval_PINN %>%
+CMIN_valid <- AMOX_CMAX_dosing_interval_SMINN %>%
   dplyr::filter(
     ID %% 100 >= 7 & ID %% 100 <= 12 |
       ID %% 100 >= 32 & ID %% 100 <= 37 |
@@ -456,9 +456,9 @@ CMIN_train_compare <- CMIN_train %>% mutate(Dataset = "Train")
 CMIN_test_compare <- CMIN_test %>% mutate(Dataset = "Test")
 
 # Export to csv
-write.csv(CMIN_train, here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_PINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
-#write.csv(CMIN_test, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_PINN.csv"), row.names = FALSE, quote = FALSE)
-write.csv(CMIN_valid, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_train, here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
+#write.csv(CMIN_test, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_valid, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
 
 AMOX_CMAX_dosing_interval_PopPK <- AMOX_CMAX_dosing_interval %>%
    filter(
@@ -499,55 +499,55 @@ write.csv(NN_valid_dose_change, here("amoxicillinaposterioripaper/Data/NN_valid_
 Training datasets are created by replacing a different number of subjects in the original training data (2 - 0.1 %, 20 - 1 %, 200 - 10 %) with the dose halved for today.
 
 ```{r data-export, warning=FALSE, message=FALSE}
-AMOX_CMAX_TRAIN_inter_PINN <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_PINN.csv"), quote = "") 
+AMOX_CMAX_TRAIN_inter_SMINN <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv"), quote = "") 
 
 selected_IDs_200 <- sample(
   unique(CMIN_train$ID),
   size = 200,
   replace = FALSE)
 
-AMOX_CMAX_TRAIN_inter_PINN_200 <- AMOX_CMAX_TRAIN_inter_PINN %>%
+AMOX_CMAX_TRAIN_inter_SMINN_200 <- AMOX_CMAX_TRAIN_inter_SMINN %>%
   dplyr::filter(!ID %in% selected_IDs_200) %>%
   dplyr::bind_rows(
     CMIN_train %>% dplyr::filter(ID %in% selected_IDs_200))
 
-write.csv(AMOX_CMAX_TRAIN_inter_PINN_200, "PINN_TRAIN_inter_dose_change_200.csv", row.names = FALSE, quote = FALSE)
+write.csv(AMOX_CMAX_TRAIN_inter_SMINN_200, "SMINN_TRAIN_inter_dose_change_200.csv", row.names = FALSE, quote = FALSE)
 
 selected_IDs_20 <- sample(
   unique(CMIN_train$ID),
   size = 20,
   replace = FALSE)
 
-AMOX_CMAX_TRAIN_inter_PINN_20 <- AMOX_CMAX_TRAIN_inter_PINN %>%
+AMOX_CMAX_TRAIN_inter_SMINN_20 <- AMOX_CMAX_TRAIN_inter_SMINN %>%
   dplyr::filter(!ID %in% selected_IDs_20) %>%
   dplyr::bind_rows(
     CMIN_train %>% dplyr::filter(ID %in% selected_IDs_20))
 
-write.csv(AMOX_CMAX_TRAIN_inter_PINN_20, "PINN_TRAIN_inter_dose_change_20.csv", row.names = FALSE, quote = FALSE)
+write.csv(AMOX_CMAX_TRAIN_inter_SMINN_20, "SMINN_TRAIN_inter_dose_change_20.csv", row.names = FALSE, quote = FALSE)
 
 selected_IDs_2 <- sample(
   unique(CMIN_train$ID),
   size = 2,
   replace = FALSE)
 
-AMOX_CMAX_TRAIN_inter_PINN_2 <- AMOX_CMAX_TRAIN_inter_PINN %>%
+AMOX_CMAX_TRAIN_inter_SMINN_2 <- AMOX_CMAX_TRAIN_inter_SMINN %>%
   dplyr::filter(!ID %in% selected_IDs_2) %>%
   dplyr::bind_rows(
     CMIN_train %>% dplyr::filter(ID %in% selected_IDs_2))
 
-write.csv(AMOX_CMAX_TRAIN_inter_PINN_2, "PINN_TRAIN_inter_dose_change_2.csv", row.names = FALSE, quote = FALSE)
+write.csv(AMOX_CMAX_TRAIN_inter_SMINN_2, "SMINN_TRAIN_inter_dose_change_2.csv", row.names = FALSE, quote = FALSE)
 
 selected_IDs_1000 <- sample(
   unique(CMIN_train$ID),
   size = 1020,
   replace = FALSE)
 
-AMOX_CMAX_TRAIN_inter_PINN_1000 <- AMOX_CMAX_TRAIN_inter_PINN %>%
+AMOX_CMAX_TRAIN_inter_SMINN_1000 <- AMOX_CMAX_TRAIN_inter_SMINN %>%
   dplyr::filter(!ID %in% selected_IDs_1000) %>%
   dplyr::bind_rows(
     CMIN_train %>% dplyr::filter(ID %in% selected_IDs_1000))
 
-write.csv(AMOX_CMAX_TRAIN_inter_PINN_1000, "PINN_TRAIN_inter_dose_change_1000.csv", row.names = FALSE, quote = FALSE)
+write.csv(AMOX_CMAX_TRAIN_inter_SMINN_1000, "SMINN_TRAIN_inter_dose_change_1000.csv", row.names = FALSE, quote = FALSE)
 
 NN_train <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train.csv"), quote = "") 
 
