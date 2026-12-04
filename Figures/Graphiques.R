@@ -301,7 +301,7 @@ ggsave(here("amoxicillinaposterioripaper/Figures/typical_subjects_single.jpg"), 
 
 typical_long_av <- typical_subjects %>%
   pivot_longer(
-    cols = c(Averaging, LSTM, SMINN, NN_ODE, True),
+    cols = c(Averaging, LSTM, SMINN, True),
     names_to = "Method",
     values_to = "Concentration")
 #filter(!Method %in% c("Carlier", "Fournier", "Mellon", "Rambaud", "NN_ODE"))

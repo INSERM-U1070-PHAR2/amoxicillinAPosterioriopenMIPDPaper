@@ -3803,9 +3803,9 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb200-45"><a href="#cb200-45" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.8</span>,</span>
 <span id="cb200-46"><a href="#cb200-46" aria-hidden="true" tabindex="-1"></a>    <span class="at">width =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
 <span id="cb200-47"><a href="#cb200-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> mdape_data,</span>
-<span id="cb200-48"><a href="#cb200-48" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> <span class="fl">1.85</span>, <span class="at">label =</span> MdAPE_label),</span>
+<span id="cb200-48"><a href="#cb200-48" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> <span class="fl">1.8</span>, <span class="at">label =</span> MdAPE_label),</span>
 <span id="cb200-49"><a href="#cb200-49" aria-hidden="true" tabindex="-1"></a>    <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb200-50"><a href="#cb200-50" aria-hidden="true" tabindex="-1"></a>    <span class="at">size =</span> <span class="dv">3</span>,</span>
+<span id="cb200-50"><a href="#cb200-50" aria-hidden="true" tabindex="-1"></a>    <span class="at">size =</span> <span class="fl">3.5</span>,</span>
 <span id="cb200-51"><a href="#cb200-51" aria-hidden="true" tabindex="-1"></a>    <span class="at">vjust =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
 <span id="cb200-52"><a href="#cb200-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">1.25</span>),</span>
 <span id="cb200-53"><a href="#cb200-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">linetype =</span> <span class="st">"dashed"</span>,</span>
@@ -3865,9 +3865,9 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb201-19"><a href="#cb201-19" aria-hidden="true" tabindex="-1"></a>               <span class="at">alpha =</span> <span class="fl">0.8</span>,</span>
 <span id="cb201-20"><a href="#cb201-20" aria-hidden="true" tabindex="-1"></a>               <span class="at">width =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
 <span id="cb201-21"><a href="#cb201-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> mdape_data_cohort,</span>
-<span id="cb201-22"><a href="#cb201-22" aria-hidden="true" tabindex="-1"></a>            <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> <span class="fl">1.85</span>, <span class="at">label =</span> MdAPE_label),</span>
+<span id="cb201-22"><a href="#cb201-22" aria-hidden="true" tabindex="-1"></a>            <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> <span class="fl">1.75</span>, <span class="at">label =</span> MdAPE_label),</span>
 <span id="cb201-23"><a href="#cb201-23" aria-hidden="true" tabindex="-1"></a>            <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb201-24"><a href="#cb201-24" aria-hidden="true" tabindex="-1"></a>            <span class="at">size =</span> <span class="dv">3</span>,</span>
+<span id="cb201-24"><a href="#cb201-24" aria-hidden="true" tabindex="-1"></a>            <span class="at">size =</span> <span class="fl">4.5</span>,</span>
 <span id="cb201-25"><a href="#cb201-25" aria-hidden="true" tabindex="-1"></a>            <span class="at">vjust =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
 <span id="cb201-26"><a href="#cb201-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">1.25</span>),</span>
 <span id="cb201-27"><a href="#cb201-27" aria-hidden="true" tabindex="-1"></a>             <span class="at">linetype =</span> <span class="st">"dashed"</span>,</span>
@@ -3918,7 +3918,7 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb202-10"><a href="#cb202-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
 <span id="cb202-11"><a href="#cb202-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">MdAPE =</span> <span class="fu">median</span>(<span class="fu">abs</span>(ratio <span class="sc">-</span> <span class="dv">1</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>,</span>
 <span id="cb202-12"><a href="#cb202-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb202-13"><a href="#cb202-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MdAPE_label =</span> <span class="fu">paste0</span>(<span class="fu">round</span>(MdAPE, <span class="dv">2</span>)))</span>
+<span id="cb202-13"><a href="#cb202-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MdAPE_label =</span> <span class="fu">paste0</span>(<span class="fu">round</span>(MdAPE, <span class="dv">1</span>)))</span>
 <span id="cb202-14"><a href="#cb202-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb202-15"><a href="#cb202-15" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb202-16"><a href="#cb202-16" aria-hidden="true" tabindex="-1"></a>combined_boxplot_crcl <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(combined_data_filt,</span>
@@ -3927,9 +3927,9 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb202-19"><a href="#cb202-19" aria-hidden="true" tabindex="-1"></a>               <span class="at">alpha =</span> <span class="fl">0.8</span>,</span>
 <span id="cb202-20"><a href="#cb202-20" aria-hidden="true" tabindex="-1"></a>               <span class="at">width =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
 <span id="cb202-21"><a href="#cb202-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> mdape_data_crcl,</span>
-<span id="cb202-22"><a href="#cb202-22" aria-hidden="true" tabindex="-1"></a>            <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> <span class="fl">1.85</span>, <span class="at">label =</span> MdAPE_label),</span>
+<span id="cb202-22"><a href="#cb202-22" aria-hidden="true" tabindex="-1"></a>            <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> <span class="fl">1.75</span>, <span class="at">label =</span> MdAPE_label),</span>
 <span id="cb202-23"><a href="#cb202-23" aria-hidden="true" tabindex="-1"></a>            <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb202-24"><a href="#cb202-24" aria-hidden="true" tabindex="-1"></a>            <span class="at">size =</span> <span class="dv">3</span>,</span>
+<span id="cb202-24"><a href="#cb202-24" aria-hidden="true" tabindex="-1"></a>            <span class="at">size =</span> <span class="fl">4.5</span>,</span>
 <span id="cb202-25"><a href="#cb202-25" aria-hidden="true" tabindex="-1"></a>            <span class="at">vjust =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
 <span id="cb202-26"><a href="#cb202-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">1.25</span>),</span>
 <span id="cb202-27"><a href="#cb202-27" aria-hidden="true" tabindex="-1"></a>             <span class="at">linetype =</span> <span class="st">"dashed"</span>,</span>

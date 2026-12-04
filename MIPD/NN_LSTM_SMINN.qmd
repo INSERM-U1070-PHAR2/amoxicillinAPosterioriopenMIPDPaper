@@ -1855,9 +1855,9 @@ combined_boxplot <- ggplot(combined_data,
     alpha = 0.8,
     width = 0.7) +
   geom_text(data = mdape_data,
-    aes(x = Obs, y = 1.85, label = MdAPE_label),
+    aes(x = Obs, y = 1.8, label = MdAPE_label),
     inherit.aes = FALSE,
-    size = 3,
+    size = 3.5,
     vjust = 0) +
   geom_hline(yintercept = c(0.8, 1.25),
     linetype = "dashed",
@@ -1909,9 +1909,9 @@ combined_boxplot_cohort <- ggplot(combined_data_filt,
                alpha = 0.8,
                width = 0.7) +
   geom_text(data = mdape_data_cohort,
-            aes(x = Obs, y = 1.85, label = MdAPE_label),
+            aes(x = Obs, y = 1.75, label = MdAPE_label),
             inherit.aes = FALSE,
-            size = 3,
+            size = 4.5,
             vjust = 0) +
   geom_hline(yintercept = c(0.8, 1.25),
              linetype = "dashed",
@@ -1954,7 +1954,7 @@ mdape_data_crcl <- combined_data_filt %>%
   summarise(
     MdAPE = median(abs(ratio - 1), na.rm = TRUE) * 100,
     .groups = "drop") %>%
-  mutate(MdAPE_label = paste0(round(MdAPE, 2)))
+  mutate(MdAPE_label = paste0(round(MdAPE, 1)))
 
 
 combined_boxplot_crcl <- ggplot(combined_data_filt,
@@ -1963,9 +1963,9 @@ combined_boxplot_crcl <- ggplot(combined_data_filt,
                alpha = 0.8,
                width = 0.7) +
   geom_text(data = mdape_data_crcl,
-            aes(x = Obs, y = 1.85, label = MdAPE_label),
+            aes(x = Obs, y = 1.75, label = MdAPE_label),
             inherit.aes = FALSE,
-            size = 3,
+            size = 4.5,
             vjust = 0) +
   geom_hline(yintercept = c(0.8, 1.25),
              linetype = "dashed",
