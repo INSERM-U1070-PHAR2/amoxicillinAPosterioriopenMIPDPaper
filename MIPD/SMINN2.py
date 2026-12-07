@@ -21,7 +21,6 @@ torch.manual_seed(seed)
 DEVICE = torch.device("cpu")
 
 ROOT = Path(__file__).resolve().parents[2]
-
 TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv")
 TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN.csv")
 
@@ -42,7 +41,7 @@ obs_scale = 1.0
 
 W_DATA = 1.0 # weight for the concentration curve loss
 W_THETA = 1.0 # weight for the primary PK parameter loss
-W_OBS = 1.0 # weight for deviations from the observed concentrations
+W_OBS = 0 # weight for deviations from the observed concentrations
 
 # Define covariates + dosing scheme
 COVARIATES = ["WT","CREAT","BURN","ICU","OBESE","AGE","SEX","DOSE_ADM","FREQ","DUR"]
@@ -77,8 +76,8 @@ def obs_loss(pred_seq, obs_values, obs_idx):
         (torch.log(pred_obs) - torch.log(obs_values))**2)
 
 # Loss for primary PK parameters
-def log_rmse(pred, true, eps=1e-6):
-    return torch.sqrt(torch.mean((torch.log(pred + eps) - torch.log(true + eps))**2))
+def log_mse(pred, true, eps=1e-6):
+    return torch.mean((torch.log(pred + eps) - torch.log(true + eps))**2)
 
 # Loss on secondary PK parameters (normalized MSE) with the curve loss included
 def pk_loss(pred, true, dt):
@@ -315,8 +314,8 @@ scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
     mode='min',
     factor=0.5, # halve the LR
     patience=2, # wait 2 epochs of no improvement
-    threshold=0.001, # minimal change to count as improvement
-    verbose=True)
+    threshold=0.001) #, # minimal change to count as improvement
+    #verbose=True)
 
 print("Starting training on", DEVICE)
 
@@ -372,10 +371,10 @@ for ep in range(1, EPOCHS+1):
 
         # Primary PK parameter loss
         theta_loss = (
-            log_rmse(CL_pred, CL_true) +
-            log_rmse(Vc_pred, Vc_true) +
-            log_rmse(Q_pred, Q_true) +
-            log_rmse(Vp_pred, Vp_true))
+            log_mse(CL_pred, CL_true) +
+            log_mse(Vc_pred, Vc_true) +
+            log_mse(Q_pred, Q_true) +
+            log_mse(Vp_pred, Vp_true))/4
 
         # simulate ODE
         C_phys_batch = simulate_two_compartment_seq_with_rate(
@@ -390,16 +389,13 @@ for ep in range(1, EPOCHS+1):
         # Concentration curve loss
         data_loss = pk_loss(C_phys_batch, ipred_seq_true, DT)
         
-        # Observation loss
-        obs_loss_val = obs_loss(C_phys_batch, obs_values, obs_idx)
-
         # Scaling of losses
-        theta_norm = theta_loss / (theta_scale + 1e-6)
-        data_norm  = data_loss  / (data_scale  + 1e-6)
-        obs_norm = obs_loss_val  / (obs_scale  + 1e-6)
+        theta_norm = theta_loss #/ (theta_scale + 1e-6)
+        data_norm  = data_loss  #/ (data_scale  + 1e-6)
+
 
         # Sum of the losses
-        loss = W_THETA * theta_norm + W_DATA * data_norm + W_OBS * obs_norm
+        loss = W_THETA * theta_norm + W_DATA * data_norm
 
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
@@ -409,18 +405,19 @@ for ep in range(1, EPOCHS+1):
 
         alpha = 0.99
 
-        theta_scale = alpha * theta_scale + (1-alpha) * theta_loss.item()
-        data_scale  = alpha * data_scale  + (1-alpha) * data_loss.item()
-        obs_scale  = alpha * obs_scale  + (1-alpha) * obs_loss_val.item()
+        #theta_scale = alpha * theta_scale + (1-alpha) * theta_loss.item()
+        #data_scale  = alpha * data_scale  + (1-alpha) * data_loss.item()
+        #obs_scale  = alpha * obs_scale  + (1-alpha) * obs_loss_val.item()
 
     avg_loss = total_loss / len(train_ds)
 
-    print(f"Epoch {ep} | Loss {avg_loss:.4f}")
+    #print(f"Epoch {ep} | Loss {avg_loss:.4f}")
 
     # Scheduler step (based on training loss)
     scheduler.step(avg_loss)
 
-    print(f"Epoch {ep} | Total {avg_loss:.4f} | Theta {theta_loss.item():.4f} | Data {data_loss.item():.4f}")
+    print(f"Epoch {ep} | Avg {avg_loss:.4f} | Theta {theta_loss.item():.4f} | Data {data_loss.item():.4f}")
+
 
     # Number of epochs - early stopping
     if best_loss - avg_loss >= MIN_IMPROVEMENT:
@@ -616,7 +613,7 @@ with torch.no_grad():
                     "ID": ID,
                     "TIME": float(time_vec[ti]),
                     "IPRED_TRUE": float(ipred_np_true[bi, ti]),
-                    "C_PHYS": float(cphys_batch[bi, ti]),
+                    "C_PHYS": float(ipred_np_pred[bi, ti]),
                     "CL_pred": CL_i,
                     "Vc_pred": Vc_i,
                     "Q_pred": Q_i,
@@ -638,5 +635,19 @@ def rRMSE_func(true_vals, pred_vals):
     return rmse / mean_true if mean_true != 0 else np.nan
 
 global_rRMSE = rRMSE_func(all_true, all_pred) * 100.0
-print(f"Global rRMSE (%) = {global_rRMSE:.3f}")
+print(f"Test set : Global rRMSE (%) = {global_rRMSE:.3f}")
 
+result_df = pd.DataFrame(ipred_rows)
+idx = result_df.groupby('ID')['TIME'].transform(max)==result_df['TIME']
+cmin_pred = result_df[idx]['C_PHYS']
+cmin_true = result_df[idx]['IPRED_TRUE']
+
+cmin_rRMSE = rRMSE_func(cmin_true, cmin_pred) * 100.0
+print(f"Test Cmin rRMSE (%) = {cmin_rRMSE:.3f}")
+
+idx_cmax = result_df.groupby('ID')['IPRED_TRUE'].transform(max)==result_df['IPRED_TRUE']
+cmax_pred = result_df[idx_cmax]['C_PHYS']
+cmax_true = result_df[idx_cmax]['IPRED_TRUE']
+
+cmax_rRMSE = rRMSE_func(cmax_true, cmax_pred) * 100.0
+print(f"Test Cmax rRMSE (%) = {cmax_rRMSE:.3f}")

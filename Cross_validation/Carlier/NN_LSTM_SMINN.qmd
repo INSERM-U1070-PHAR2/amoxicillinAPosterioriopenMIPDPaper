@@ -660,10 +660,12 @@ LSTM_distribution <- orig_LSTM_1 %>%
   dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
 
 # Add parameter distribution to the table
-param_distribution_LSTM <- param_distribution_SMINN %>%
+param_distribution_all <- param_distribution_SMINN %>%
   dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
   left_join(LSTM_distribution, by = "ID") %>%
   distinct()
+
+write.csv(param_distribution_all, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_1.csv"), quote = F, row.names = F)
 ```
 
 ### 2 observations
@@ -716,10 +718,12 @@ LSTM_distribution_2 <- orig_LSTM_2 %>%
   dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
 
 # Add parameter distribution to the table
-param_distribution_LSTM_2 <- param_distribution_SMINN_2 %>%
+param_distribution_all_2 <- param_distribution_SMINN_2 %>%
   dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
   left_join(LSTM_distribution_2, by = "ID") %>%
   distinct()
+
+write.csv(param_distribution_all_2, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_2.csv"), quote = F, row.names = F)
 ```
 
 ### 3 observations
@@ -772,10 +776,12 @@ LSTM_distribution_3 <- orig_LSTM_3 %>%
   dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
 
 # Add parameter distribution to the table
-param_distribution_LSTM_3 <- param_distribution_SMINN_3 %>%
+param_distribution_all_3 <- param_distribution_SMINN_3 %>%
   dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
   left_join(LSTM_distribution_3, by = "ID") %>%
   distinct()
+
+write.csv(param_distribution_all_3, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_3.csv"), quote = F, row.names = F)
 ```
 
 ### 10 observations
@@ -828,276 +834,9 @@ LSTM_distribution_10 <- orig_LSTM_10 %>%
   dplyr::select(ID, Cmax_LSTM, CMIN_LSTM, AUC_LSTM)
 
 # Add parameter distribution to the table
-param_distribution_LSTM_10 <- param_distribution_SMINN_10 %>%
+param_distribution_all_10 <- param_distribution_SMINN_10 %>%
   dplyr::select(-any_of(c( "Cmax_LSTM", "CMIN_LSTM", "AUC_LSTM"))) %>%
   left_join(LSTM_distribution_10, by = "ID") %>%
-  distinct()
-```
-
-## SMINN without the data loss = NN-ODE
-
-### 1 observation
-
-```{r sminn-1obs-theta, warning=FALSE, message=FALSE}
-SMINN_predictions1_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/NN_ODE_1.csv"))
-
-# Calculate secondary PK parameters
-secondary_PK_SMINN_1_theta <- SMINN_predictions1_theta %>%
-  group_by(ID) %>%
-  summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS),
-    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
-    CMIN_PRED  = dplyr::last(C_PHYS),
-    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
-    CL_PRED = first(CL_pred),
-    Vc_PRED = first(Vc_pred),
-    Q_PRED = first(Q_pred),
-    Vp_PRED = first(Vp_pred)) %>%
-  ungroup()
-
-orig_SMINN_1_theta <- AMOX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_SMINN_1_theta, by = "ID")
-
-final_metrics_SMINN_1_raw_theta <- orig_SMINN_1_theta %>%
-  filter(ID < 10000) %>%  # Remove the four typical subjects
-  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
-    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
-    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
-    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
-    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
-    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
-    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
-
-final_metrics_SMINN_1_raw_theta <- final_metrics_SMINN_1_raw_theta %>%
-  pivot_longer(
-    cols = starts_with("RMSE_"),
-    names_to = "Parameter",
-    names_prefix = "RMSE_",
-    values_to = "value")
-
-# Add the percentage of correctly predicted LLOQ concentration (binary variable)
-lloq_metrics_SMINN_1_theta <- orig_SMINN_1_theta %>%
-  filter(CMIN_IND < 0.5) %>%
-  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
-  mutate(Parameter = "LLOQ")
-
-final_metrics_SMINN_1_theta <- bind_rows(final_metrics_SMINN_1_raw_theta, lloq_metrics_SMINN_1_theta) %>%
-  mutate(Method = "NN_ODE", Obs = 1)
-
-print(final_metrics_SMINN_1_theta, n = Inf, width = Inf)
-
-NN_ODE_distribution <- orig_SMINN_1_theta %>%
-  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, Vc_NN_ODE = Vc_PRED, CL_NN_ODE = CL_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
-  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Q_NN_ODE, Vp_NN_ODE)
-
-# Add parameter distribution to the table
-param_distribution_all <- param_distribution_LSTM %>%
-  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
-  left_join(NN_ODE_distribution, by = "ID") %>%
-  distinct()
-
-write.csv(param_distribution_all, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_1.csv"), quote = F, row.names = F)
-```
-
-### 2 observations
-
-```{r sminn-2obs-theta, warning=FALSE, message=FALSE}
-SMINN_predictions2_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/NN_ODE_2.csv"))
-
-# Calculate secondary PK parameters
-secondary_PK_SMINN_2_theta <- SMINN_predictions2_theta %>%
-  group_by(ID) %>%
-  summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS),
-    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
-    CMIN_PRED  = dplyr::last(C_PHYS),
-    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
-    CL_PRED = first(CL_pred),
-    Vc_PRED = first(Vc_pred),
-    Q_PRED = first(Q_pred),
-    Vp_PRED = first(Vp_pred)) %>%
-  ungroup()
-
-orig_SMINN_2_theta <- AMOX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_SMINN_2_theta, by = "ID") %>%
-  filter(ID < 10000) # Remove the four typical subjects
-
-final_metrics_SMINN_2_raw_theta <- orig_SMINN_2_theta %>%
-   filter(ID < 10000) %>%  # Remove the four typical subjects
-  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
-    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
-    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
-    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
-    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
-    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
-    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
-
-final_metrics_SMINN_2_raw_theta <- final_metrics_SMINN_2_raw_theta %>%
-  pivot_longer(
-    cols = starts_with("RMSE_"),
-    names_to = "Parameter",
-    names_prefix = "RMSE_",
-    values_to = "value")
-
-# Add the percentage of correctly predicted LLOQ concentration (binary variable)
-lloq_metrics_SMINN_2_theta <- orig_SMINN_2_theta %>%
-  filter(CMIN_IND < 0.5) %>%
-  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
-  mutate(Parameter = "LLOQ")
-
-final_metrics_SMINN_2_theta <- bind_rows(final_metrics_SMINN_2_raw_theta, lloq_metrics_SMINN_2_theta) %>%
-  mutate(Method = "NN_ODE", Obs = 2)
-
-print(final_metrics_SMINN_2_theta, n = Inf, width = Inf)
-
-NN_ODE_distribution_2 <- orig_SMINN_2_theta %>%
-  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, CL_NN_ODE = CL_PRED, Vc_NN_ODE = Vc_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
-  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Vp_NN_ODE, Q_NN_ODE)
-
-# Add parameter distribution to the table
-param_distribution_all_2 <- param_distribution_LSTM_2 %>%
-  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
-  left_join(NN_ODE_distribution_2, by = "ID") %>%
-  distinct()
-
-write.csv(param_distribution_all_2, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_2.csv"), quote = F, row.names = F)
-```
-
-### 3 observations
-
-```{r sminn-3obs-theta, warning=FALSE, message=FALSE}
-SMINN_predictions3_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/NN_ODE_3.csv"))
-
-# Calculate secondary PK parameters
-secondary_PK_SMINN_3_theta <- SMINN_predictions3_theta %>%
-  group_by(ID) %>%
-  summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS),
-    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
-    CMIN_PRED  = dplyr::last(C_PHYS),
-    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
-    CL_PRED = first(CL_pred),
-    Vc_PRED = first(Vc_pred),
-    Q_PRED = first(Q_pred),
-    Vp_PRED = first(Vp_pred)) %>%
-  ungroup()
-
-orig_SMINN_3_theta <- AMOX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_SMINN_3_theta, by = "ID") %>%
-  filter(ID < 10000) # Remove the four typical subjects
-
-final_metrics_SMINN_3_raw_theta <- orig_SMINN_3_theta %>%
-   filter(ID < 10000) %>%  # Remove the four typical subjects
-  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
-    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
-    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
-    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
-    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
-    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
-    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
-
-final_metrics_SMINN_3_raw_theta <- final_metrics_SMINN_3_raw_theta %>%
-  pivot_longer(
-    cols = starts_with("RMSE_"),
-    names_to = "Parameter",
-    names_prefix = "RMSE_",
-    values_to = "value")
-
-# Add the percentage of correctly predicted LLOQ concentration (binary variable)
-lloq_metrics_SMINN_3_theta <- orig_SMINN_3_theta %>%
-  filter(CMIN_IND < 0.5) %>%
-  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
-  mutate(Parameter = "LLOQ")
-
-final_metrics_SMINN_3_theta <- bind_rows(final_metrics_SMINN_3_raw_theta, lloq_metrics_SMINN_3_theta) %>%
-  mutate(Method = "NN_ODE", Obs = 3)
-
-print(final_metrics_SMINN_3_theta, n = Inf, width = Inf)
-
-NN_ODE_distribution_3 <- orig_SMINN_3_theta %>%
-  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, CL_NN_ODE = CL_PRED, Vc_NN_ODE = Vc_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
-  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Vp_NN_ODE, Q_NN_ODE)
-
-# Add parameter distribution to the table
-param_distribution_all_3 <- param_distribution_LSTM_3 %>%
-  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
-  left_join(NN_ODE_distribution_3, by = "ID") %>%
-  distinct()
-
-write.csv(param_distribution_all_3, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_3.csv"), quote = F, row.names = F)
-```
-
-### 10 observations
-
-```{r sminn-10obs-theta, warning=FALSE, message=FALSE}
-SMINN_predictions10_theta <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/NN_ODE_10.csv"))
-
-# Calculate secondary PK parameters
-secondary_PK_SMINN_10_theta <- SMINN_predictions10_theta %>%
-  group_by(ID) %>%
-  summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS),
-    CMAX_PRED  = max(C_PHYS, na.rm = TRUE),
-    CMIN_PRED  = dplyr::last(C_PHYS),
-    TOVERMIC_PRED   = mean(C_PHYS > 16, na.rm = TRUE) * 100,
-    CL_PRED = first(CL_pred),
-    Vc_PRED = first(Vc_pred),
-    Q_PRED = first(Q_pred),
-    Vp_PRED = first(Vp_pred)) %>%
-  ungroup()
-
-orig_SMINN_10_theta <- AMOX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_SMINN_10_theta, by = "ID") %>%
-  filter(ID < 10000) # Remove the four typical subjects
-
-final_metrics_SMINN_10_raw_theta <- orig_SMINN_10_theta %>%
-   filter(ID < 10000) %>%  # Remove the four typical subjects
-  summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
-    RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
-    RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
-    RMSE_CL = sqrt(mean((CL_PRED - CL)^2, na.rm = TRUE)) / mean_CL * 100,
-    RMSE_Vc = sqrt(mean((Vc_PRED - Vc)^2, na.rm = TRUE)) / mean_Vc * 100,
-    RMSE_Q = sqrt(mean((Q_PRED - Q)^2, na.rm = TRUE)) / mean_Q * 100,
-    RMSE_Vp = sqrt(mean((Vp_PRED - Vp)^2, na.rm = TRUE)) / mean_Vp * 100)
-
-final_metrics_SMINN_10_raw_theta <- final_metrics_SMINN_10_raw_theta %>%
-  pivot_longer(
-    cols = starts_with("RMSE_"),
-    names_to = "Parameter",
-    names_prefix = "RMSE_",
-    values_to = "value")
-
-# Add the percentage of correctly predicted LLOQ concentration (binary variable)
-lloq_metrics_SMINN_10_theta <- orig_SMINN_10_theta %>%
-  filter(CMIN_IND < 0.5) %>%
-  summarise(value = mean(CMIN_PRED < 0.5, na.rm = TRUE) * 100) %>%
-  mutate(Parameter = "LLOQ")
-
-final_metrics_SMINN_10_theta <- bind_rows(final_metrics_SMINN_10_raw_theta, lloq_metrics_SMINN_10_theta) %>%
-  mutate(Method = "NN_ODE", Obs = 10)
-
-print(final_metrics_SMINN_10_theta, n = Inf, width = Inf)
-
-NN_ODE_distribution_10 <- orig_SMINN_10_theta %>%
-  rename(Cmax_NN_ODE = CMAX_PRED, CMIN_NN_ODE = CMIN_PRED, AUC_NN_ODE = AUC_PRED, CL_NN_ODE = CL_PRED, Vc_NN_ODE = Vc_PRED, Vp_NN_ODE = Vp_PRED, Q_NN_ODE = Q_PRED) %>%
-  dplyr::select(ID, Cmax_NN_ODE, CMIN_NN_ODE, AUC_NN_ODE, CL_NN_ODE, Vc_NN_ODE, Vp_NN_ODE, Q_NN_ODE)
-
-# Add parameter distribution to the table
-param_distribution_all_10 <- param_distribution_LSTM_10 %>%
-  dplyr::select(-any_of(c( "Cmax_NN_ODE", "CMIN_NN_ODE", "AUC_NN_ODE", "CL_NN_ODE", "Vc_NN_ODE", "Q_NN_ODE", "Vp_NN_ODE"))) %>%
-  left_join(NN_ODE_distribution_10, by = "ID") %>%
   distinct()
 
 write.csv(param_distribution_all_10, here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_10.csv"), quote = F, row.names = F)
@@ -1108,7 +847,7 @@ write.csv(param_distribution_all_10, here("amoxicillinaposterioripaper/Cross_val
 # Bind together all the results and export them
 MIP_raw <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/Multiple_observations.csv"))
 
-final_res <- bind_rows(final_metrics_NN_3, final_metrics_NN_10, final_metrics_SMINN_3, final_metrics_SMINN_10, final_metrics_LSTM_3, final_metrics_NN_2, final_metrics_SMINN_2, final_metrics_LSTM_2, final_metrics_NN_1, final_metrics_SMINN_1, final_metrics_LSTM_1, final_metrics_LSTM_10, final_metrics_SMINN_1_theta, final_metrics_SMINN_2_theta, final_metrics_SMINN_3_theta, final_metrics_SMINN_10_theta)
+final_res <- bind_rows(final_metrics_NN_3, final_metrics_NN_10, final_metrics_SMINN_3, final_metrics_SMINN_10, final_metrics_LSTM_3, final_metrics_NN_2, final_metrics_SMINN_2, final_metrics_LSTM_2, final_metrics_NN_1, final_metrics_SMINN_1, final_metrics_LSTM_1, final_metrics_LSTM_10)
 
 MIP <- MIP_raw %>%
   filter(!Method %in% c("NN", "SMINN", "LSTM", "NN_ODE")) %>%
@@ -1127,7 +866,6 @@ method_colors <- c(
   NN  = "#F37735",
   LSTM  = "darkorange4",
   SMINN  = "#A91A27",
-  NN_ODE = "darksalmon",
   True = "chartreuse4")
 
 ```
@@ -1161,8 +899,7 @@ method_order <- c(
   "RF",
   "NN",
   "LSTM",
-  "SMINN",
-  "NN_ODE")
+  "SMINN")
 
 
 prepare_ratio_data <- function(data, prefix) {
@@ -1181,7 +918,7 @@ prepare_ratio_data <- function(data, prefix) {
   }
 
   data %>%
-    #dplyr::select(-matches("(Carlier|Fournier|Mellon|Rambaud)$")) %>%
+    dplyr::select(-matches("(NN_ODE)$")) %>%
     dplyr::select(ID, CRCL_cat, MODEL_COHORT, all_of(true_col), starts_with(paste0(prefix, "_"))) %>%
     pivot_longer(
       cols = -c(ID, CRCL_cat, MODEL_COHORT, all_of(true_col)),
@@ -1209,7 +946,7 @@ plot_ratio_boxplot <- function(data, title) {
     theme_bw() +
     theme(
       legend.position = "none",
-      title = element_text(size = 15),
+      title = element_text(size = 13),
       axis.text.x = element_text(angle = 45, hjust = 1))
 }
 
@@ -1238,7 +975,7 @@ half_life_data3 <- merge(half_life_data2, vp_data_hl,
 
 # Calculate half-life
 half_life_data <- half_life_data3 %>%
-  #filter(!method %in% c("Carlier", "Fournier", "Mellon", "Rambaud")) %>%
+  filter(!method %in% c("NN_ODE")) %>%
   mutate(K10_pred = CL_pred/Vc_pred,
     K12_pred = Q_pred/Vc_pred,
     K21_pred = Q_pred/Vp_pred,
@@ -1258,7 +995,7 @@ plot_cmin <- plot_ratio_boxplot(cmin_data, "Cmin") + labs(title = expression(C[m
 plot_cmax <- plot_ratio_boxplot(cmax_data, "Cmax") + labs(title = expression(C[max]))
 plot_cl   <- plot_ratio_boxplot(cl_data,   "Clearance")
 plot_vc   <- plot_ratio_boxplot(vc_data,   "Central volume")
-plot_q   <- plot_ratio_boxplot(q_data,   "Intercompartmental clearance")
+plot_q   <- plot_ratio_boxplot(q_data,   "Intercomp. clearance")
 plot_vp   <- plot_ratio_boxplot(vp_data,   "Peripheral volume")
 plot_t12   <- plot_ratio_boxplot(half_life_data,   "Half-life")
 
@@ -1288,7 +1025,7 @@ combined_plot <-
 
 combined_plot
 
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Carlier/Boxplots_combined_1obs.jpg"), plot = combined_plot, width = 8, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Carlier/Boxplots_combined_1obs.jpg"), plot = combined_plot, width = 5, height = 12, units = "in", dpi = 900)
 
 # Stratification based on CRCL category
 plot_auc_crcl <- plot_ratio_boxplot(auc_data, "AUC") +
@@ -1355,7 +1092,7 @@ half_life_data6 <- merge(half_life_data5, vp_data_hl_2,
 
 # Calculate half-life
 half_life_data_2 <- half_life_data6 %>%
-    filter(!method %in% c("Carlier", "Fournier", "Mellon", "Rambaud")) %>%
+    #filter(!method %in% c("Carlier", "Fournier", "Mellon", "Rambaud")) %>%
   mutate(K10_pred = CL_pred/Vc_pred,
     K12_pred = Q_pred/Vc_pred,
     K21_pred = Q_pred/Vp_pred,
@@ -1375,7 +1112,7 @@ plot_cmin_2 <- plot_ratio_boxplot(cmin_data_2, "Cmin") + labs(title = expression
 plot_cmax_2 <- plot_ratio_boxplot(cmax_data_2, "Cmax") + labs(title = expression(C[max]))
 plot_cl_2   <- plot_ratio_boxplot(cl_data_2,   "Clearance")
 plot_vc_2   <- plot_ratio_boxplot(vc_data_2,   "Central volume")
-plot_q_2   <- plot_ratio_boxplot(q_data_2,   "Intercompartmental clearance")
+plot_q_2   <- plot_ratio_boxplot(q_data_2,   "Intercomp. clearance")
 plot_vp_2   <- plot_ratio_boxplot(vp_data_2,   "Peripheral volume")
 plot_t12_2   <- plot_ratio_boxplot(half_life_data_2,   "Half-life")
 
@@ -1405,6 +1142,75 @@ combined_plot_2 <-
 
 combined_plot_2
 
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Carlier/Boxplots_combined_2obs.jpg"), plot = combined_plot_2, width = 8, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinaposterioripaper/Cross_validation/Carlier/Boxplots_combined_2obs.jpg"), plot = combined_plot_2, width = 5, height = 12, units = "in", dpi = 900)
 ```
 
+```{r final-plots-primary, warning=FALSE, message=FALSE}
+# Prepare data for each number of observations
+cl_all <- bind_rows(
+  cl_data  %>% mutate(Obs = "1"),
+  cl_data_2  %>% mutate(Obs = "2")
+)
+
+vc_all <- bind_rows(
+  vc_data  %>% mutate(Obs = "1"),
+  vc_data_2  %>% mutate(Obs = "2")
+)
+
+q_all <- bind_rows(
+  q_data  %>% mutate(Obs = "1"),
+  q_data_2  %>% mutate(Obs = "2")
+)
+
+vp_all <- bind_rows(
+  vp_data  %>% mutate(Obs = "1"),
+  vp_data_2  %>% mutate(Obs = "2")
+)
+
+t12_all <- bind_rows(
+  half_life_data  %>% mutate(Obs = "1"),
+  half_life_data_2  %>% mutate(Obs = "2")
+)
+
+cmin_all <- bind_rows(
+  cmin_data  %>% mutate(Obs = "1"),
+  cmin_data_2  %>% mutate(Obs = "2")
+)
+
+cmax_all <- bind_rows(
+  cmax_data  %>% mutate(Obs = "1"),
+  cmax_data_2  %>% mutate(Obs = "2")
+)
+
+auc_all <- bind_rows(
+  auc_data  %>% mutate(Obs = "1"),
+  auc_data_2  %>% mutate(Obs = "2")
+)
+
+# Combine all three outcomes
+combined_data_primary <- bind_rows(
+  cl_all  %>% mutate(Parameter = "CL"),
+  vc_all %>% mutate(Parameter = "VC"),
+  vp_all %>% mutate(Parameter = "VP"),
+  q_all  %>% mutate(Parameter = "Q"),
+  t12_all %>% mutate(Parameter = "Half-life"),
+   cmax_all  %>% mutate(Parameter = "Cmax"),
+   auc_all  %>% mutate(Parameter = "AUC"),
+   cmin_all  %>% mutate(Parameter = "Cmin")) %>%
+  mutate(
+    method = factor(method, levels = method_order),
+    Obs = factor(Obs, levels = c("1", "2")),
+    Parameter = factor(Parameter, levels = c("CL", "VC", "Q", "VP", "Half-life","Cmin", "Cmax", "AUC")))
+
+mpe_data_primary <- combined_data_primary %>%
+  group_by(Parameter, method, Obs) %>%
+  summarise(
+    MPE = mean(ratio - 1, na.rm = TRUE) * 100,
+    MdAPE = median(abs(ratio - 1), na.rm = TRUE) * 100,
+    .groups = "drop") %>%
+  mutate(MPE_label = paste0(round(MPE, 1)))
+
+print(mpe_data_primary, n=Inf)
+
+
+```

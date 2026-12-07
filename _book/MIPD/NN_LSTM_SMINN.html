@@ -692,14 +692,14 @@ window.Quarto = {
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN       82.1 SMINN      1
-2 CMAX       34.6 SMINN      1
-3 AUC        55.2 SMINN      1
-4 CL         23.7 SMINN      1
-5 Vc         43.7 SMINN      1
-6 Q          40.4 SMINN      1
-7 Vp         40.7 SMINN      1
-8 LLOQ       68.2 SMINN      1</code></pre>
+1 CMIN       35.8 SMINN      1
+2 CMAX       25.6 SMINN      1
+3 AUC        25.2 SMINN      1
+4 CL         17.5 SMINN      1
+5 Vc         40.1 SMINN      1
+6 Q          17.1 SMINN      1
+7 Vp         15.3 SMINN      1
+8 LLOQ       72.6 SMINN      1</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -775,14 +775,14 @@ window.Quarto = {
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN       71.6 SMINN      2
-2 CMAX       36.9 SMINN      2
-3 AUC        49.2 SMINN      2
-4 CL         31.1 SMINN      2
-5 Vc         52.6 SMINN      2
-6 Q          21.7 SMINN      2
-7 Vp         17.7 SMINN      2
-8 LLOQ       45.9 SMINN      2</code></pre>
+1 CMIN       61.9 SMINN      2
+2 CMAX       19.5 SMINN      2
+3 AUC        38.5 SMINN      2
+4 CL         11.5 SMINN      2
+5 Vc         17.5 SMINN      2
+6 Q          16.6 SMINN      2
+7 Vp         13.2 SMINN      2
+8 LLOQ       78.3 SMINN      2</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -1025,53 +1025,52 @@ window.Quarto = {
 <span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
 <span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a>orig_SMINN_3 <span class="ot">&lt;-</span> AMOX_VALID_inter_PopPK <span class="sc">%&gt;%</span></span>
-<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) <span class="sc">%&gt;%</span></span>
-<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>() <span class="sc">%&gt;%</span></span>
-<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>() <span class="sc">%&gt;%</span></span>
-<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(secondary_PK_SMINN_3, <span class="at">by =</span> <span class="st">"ID"</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&lt;</span> <span class="dv">10000</span>) <span class="co"># Remove the four typical subjects</span></span>
-<span id="cb37-24"><a href="#cb37-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-25"><a href="#cb37-25" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_3_raw <span class="ot">&lt;-</span> orig_SMINN_3 <span class="sc">%&gt;%</span></span>
-<span id="cb37-26"><a href="#cb37-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&lt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span>  <span class="co"># Remove the four typical subjects</span></span>
-<span id="cb37-27"><a href="#cb37-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">RMSE_CMIN =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMIN_PRED[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>] <span class="sc">-</span> CMIN_IND[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>])<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMIN <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb37-28"><a href="#cb37-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CMAX =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMAX_PRED <span class="sc">-</span> CMAX_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMAX <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb37-29"><a href="#cb37-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_AUC =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((AUC_PRED <span class="sc">-</span> AUC_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_AUC <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb37-30"><a href="#cb37-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CL =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CL_PRED <span class="sc">-</span> CL)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CL <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb37-31"><a href="#cb37-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vc =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vc_PRED <span class="sc">-</span> Vc)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vc <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb37-32"><a href="#cb37-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Q =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Q_PRED <span class="sc">-</span> Q)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Q <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb37-33"><a href="#cb37-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vp =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vp_PRED <span class="sc">-</span> Vp)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vp <span class="sc">*</span> <span class="dv">100</span>)</span>
-<span id="cb37-34"><a href="#cb37-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-35"><a href="#cb37-35" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_3_raw <span class="ot">&lt;-</span> final_metrics_SMINN_3_raw <span class="sc">%&gt;%</span></span>
-<span id="cb37-36"><a href="#cb37-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
-<span id="cb37-37"><a href="#cb37-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">cols =</span> <span class="fu">starts_with</span>(<span class="st">"RMSE_"</span>),</span>
-<span id="cb37-38"><a href="#cb37-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_to =</span> <span class="st">"Parameter"</span>,</span>
-<span id="cb37-39"><a href="#cb37-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_prefix =</span> <span class="st">"RMSE_"</span>,</span>
-<span id="cb37-40"><a href="#cb37-40" aria-hidden="true" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">"value"</span>)</span>
-<span id="cb37-41"><a href="#cb37-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-42"><a href="#cb37-42" aria-hidden="true" tabindex="-1"></a><span class="co"># Add the percentage of correctly predicted LLOQ concentration (binary variable)</span></span>
-<span id="cb37-43"><a href="#cb37-43" aria-hidden="true" tabindex="-1"></a>lloq_metrics_SMINN_3 <span class="ot">&lt;-</span> orig_SMINN_3 <span class="sc">%&gt;%</span></span>
-<span id="cb37-44"><a href="#cb37-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(CMIN_IND <span class="sc">&lt;</span> <span class="fl">0.5</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb37-45"><a href="#cb37-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">value =</span> <span class="fu">mean</span>(CMIN_PRED <span class="sc">&lt;</span> <span class="fl">0.5</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb37-46"><a href="#cb37-46" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Parameter =</span> <span class="st">"LLOQ"</span>)</span>
-<span id="cb37-47"><a href="#cb37-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-48"><a href="#cb37-48" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_3 <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(final_metrics_SMINN_3_raw, lloq_metrics_SMINN_3) <span class="sc">%&gt;%</span></span>
-<span id="cb37-49"><a href="#cb37-49" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Method =</span> <span class="st">"SMINN"</span>, <span class="at">Obs =</span> <span class="dv">3</span>)</span>
-<span id="cb37-50"><a href="#cb37-50" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-51"><a href="#cb37-51" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(final_metrics_SMINN_3, <span class="at">n =</span> <span class="cn">Inf</span>, <span class="at">width =</span> <span class="cn">Inf</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) <span class="sc">%&gt;%</span></span>
+<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(secondary_PK_SMINN_3, <span class="at">by =</span> <span class="st">"ID"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&lt;</span> <span class="dv">10000</span>) <span class="co"># Remove the four typical subjects</span></span>
+<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-24"><a href="#cb37-24" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_3_raw <span class="ot">&lt;-</span> orig_SMINN_3 <span class="sc">%&gt;%</span></span>
+<span id="cb37-25"><a href="#cb37-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&lt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span>  <span class="co"># Remove the four typical subjects</span></span>
+<span id="cb37-26"><a href="#cb37-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">RMSE_CMIN =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMIN_PRED[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>] <span class="sc">-</span> CMIN_IND[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>])<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMIN <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb37-27"><a href="#cb37-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CMAX =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMAX_PRED <span class="sc">-</span> CMAX_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMAX <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb37-28"><a href="#cb37-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_AUC =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((AUC_PRED <span class="sc">-</span> AUC_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_AUC <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb37-29"><a href="#cb37-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CL =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CL_PRED <span class="sc">-</span> CL)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CL <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb37-30"><a href="#cb37-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vc =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vc_PRED <span class="sc">-</span> Vc)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vc <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb37-31"><a href="#cb37-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Q =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Q_PRED <span class="sc">-</span> Q)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Q <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb37-32"><a href="#cb37-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vp =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vp_PRED <span class="sc">-</span> Vp)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vp <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb37-33"><a href="#cb37-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-34"><a href="#cb37-34" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_3_raw <span class="ot">&lt;-</span> final_metrics_SMINN_3_raw <span class="sc">%&gt;%</span></span>
+<span id="cb37-35"><a href="#cb37-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
+<span id="cb37-36"><a href="#cb37-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">cols =</span> <span class="fu">starts_with</span>(<span class="st">"RMSE_"</span>),</span>
+<span id="cb37-37"><a href="#cb37-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_to =</span> <span class="st">"Parameter"</span>,</span>
+<span id="cb37-38"><a href="#cb37-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_prefix =</span> <span class="st">"RMSE_"</span>,</span>
+<span id="cb37-39"><a href="#cb37-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">"value"</span>)</span>
+<span id="cb37-40"><a href="#cb37-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-41"><a href="#cb37-41" aria-hidden="true" tabindex="-1"></a><span class="co"># Add the percentage of correctly predicted LLOQ concentration (binary variable)</span></span>
+<span id="cb37-42"><a href="#cb37-42" aria-hidden="true" tabindex="-1"></a>lloq_metrics_SMINN_3 <span class="ot">&lt;-</span> orig_SMINN_3 <span class="sc">%&gt;%</span></span>
+<span id="cb37-43"><a href="#cb37-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(CMIN_IND <span class="sc">&lt;</span> <span class="fl">0.5</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb37-44"><a href="#cb37-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">value =</span> <span class="fu">mean</span>(CMIN_PRED <span class="sc">&lt;</span> <span class="fl">0.5</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb37-45"><a href="#cb37-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Parameter =</span> <span class="st">"LLOQ"</span>)</span>
+<span id="cb37-46"><a href="#cb37-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-47"><a href="#cb37-47" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_3 <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(final_metrics_SMINN_3_raw, lloq_metrics_SMINN_3) <span class="sc">%&gt;%</span></span>
+<span id="cb37-48"><a href="#cb37-48" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Method =</span> <span class="st">"SMINN"</span>, <span class="at">Obs =</span> <span class="dv">3</span>)</span>
+<span id="cb37-49"><a href="#cb37-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-50"><a href="#cb37-50" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(final_metrics_SMINN_3, <span class="at">n =</span> <span class="cn">Inf</span>, <span class="at">width =</span> <span class="cn">Inf</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN       74.1 SMINN      3
-2 CMAX       34.4 SMINN      3
-3 AUC        51.9 SMINN      3
-4 CL         30.1 SMINN      3
-5 Vc         39.9 SMINN      3
-6 Q          27.0 SMINN      3
-7 Vp         28.1 SMINN      3
-8 LLOQ       89.8 SMINN      3</code></pre>
+1 CMIN       46.4 SMINN      3
+2 CMAX       17.7 SMINN      3
+3 AUC        30.1 SMINN      3
+4 CL         11.6 SMINN      3
+5 Vc         19.6 SMINN      3
+6 Q          20.0 SMINN      3
+7 Vp         16.5 SMINN      3
+8 LLOQ       72.6 SMINN      3</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -1302,45 +1301,44 @@ window.Quarto = {
 <span id="cb57-22"><a href="#cb57-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&lt;</span> <span class="dv">10000</span>) <span class="co"># Remove the four typical subjects</span></span>
 <span id="cb57-23"><a href="#cb57-23" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb57-24"><a href="#cb57-24" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_10_raw <span class="ot">&lt;-</span> orig_SMINN_10 <span class="sc">%&gt;%</span></span>
-<span id="cb57-25"><a href="#cb57-25" aria-hidden="true" tabindex="-1"></a>   <span class="fu">filter</span>(ID <span class="sc">&lt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span>  <span class="co"># Remove the four typical subjects</span></span>
-<span id="cb57-26"><a href="#cb57-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">RMSE_CMIN =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMIN_PRED[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>] <span class="sc">-</span> CMIN_IND[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>])<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMIN <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb57-27"><a href="#cb57-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CMAX =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMAX_PRED <span class="sc">-</span> CMAX_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMAX <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb57-28"><a href="#cb57-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_AUC =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((AUC_PRED <span class="sc">-</span> AUC_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_AUC <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb57-29"><a href="#cb57-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CL =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CL_PRED <span class="sc">-</span> CL)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CL <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb57-30"><a href="#cb57-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vc =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vc_PRED <span class="sc">-</span> Vc)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vc <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb57-31"><a href="#cb57-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Q =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Q_PRED <span class="sc">-</span> Q)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Q <span class="sc">*</span> <span class="dv">100</span>,</span>
-<span id="cb57-32"><a href="#cb57-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vp =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vp_PRED <span class="sc">-</span> Vp)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vp <span class="sc">*</span> <span class="dv">100</span>)</span>
-<span id="cb57-33"><a href="#cb57-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb57-34"><a href="#cb57-34" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_10_raw <span class="ot">&lt;-</span> final_metrics_SMINN_10_raw <span class="sc">%&gt;%</span></span>
-<span id="cb57-35"><a href="#cb57-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
-<span id="cb57-36"><a href="#cb57-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">cols =</span> <span class="fu">starts_with</span>(<span class="st">"RMSE_"</span>),</span>
-<span id="cb57-37"><a href="#cb57-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_to =</span> <span class="st">"Parameter"</span>,</span>
-<span id="cb57-38"><a href="#cb57-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_prefix =</span> <span class="st">"RMSE_"</span>,</span>
-<span id="cb57-39"><a href="#cb57-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">"value"</span>)</span>
-<span id="cb57-40"><a href="#cb57-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb57-41"><a href="#cb57-41" aria-hidden="true" tabindex="-1"></a><span class="co"># Add the percentage of correctly predicted LLOQ concentration (binary variable)</span></span>
-<span id="cb57-42"><a href="#cb57-42" aria-hidden="true" tabindex="-1"></a>lloq_metrics_SMINN_10 <span class="ot">&lt;-</span> orig_SMINN_10 <span class="sc">%&gt;%</span></span>
-<span id="cb57-43"><a href="#cb57-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(CMIN_IND <span class="sc">&lt;</span> <span class="fl">0.5</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb57-44"><a href="#cb57-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">value =</span> <span class="fu">mean</span>(CMIN_PRED <span class="sc">&lt;</span> <span class="fl">0.5</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb57-45"><a href="#cb57-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Parameter =</span> <span class="st">"LLOQ"</span>)</span>
-<span id="cb57-46"><a href="#cb57-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb57-47"><a href="#cb57-47" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_10 <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(final_metrics_SMINN_10_raw, lloq_metrics_SMINN_10) <span class="sc">%&gt;%</span></span>
-<span id="cb57-48"><a href="#cb57-48" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Method =</span> <span class="st">"SMINN"</span>, <span class="at">Obs =</span> <span class="dv">10</span>)</span>
-<span id="cb57-49"><a href="#cb57-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb57-50"><a href="#cb57-50" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(final_metrics_SMINN_10, <span class="at">n =</span> <span class="cn">Inf</span>, <span class="at">width =</span> <span class="cn">Inf</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb57-25"><a href="#cb57-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">RMSE_CMIN =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMIN_PRED[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>] <span class="sc">-</span> CMIN_IND[CMIN_IND <span class="sc">&gt;=</span> <span class="fl">0.5</span>])<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMIN <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb57-26"><a href="#cb57-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CMAX =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CMAX_PRED <span class="sc">-</span> CMAX_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CMAX <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb57-27"><a href="#cb57-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_AUC =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((AUC_PRED <span class="sc">-</span> AUC_IND)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_AUC <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb57-28"><a href="#cb57-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_CL =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((CL_PRED <span class="sc">-</span> CL)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_CL <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb57-29"><a href="#cb57-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vc =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vc_PRED <span class="sc">-</span> Vc)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vc <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb57-30"><a href="#cb57-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Q =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Q_PRED <span class="sc">-</span> Q)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Q <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb57-31"><a href="#cb57-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">RMSE_Vp =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((Vp_PRED <span class="sc">-</span> Vp)<span class="sc">^</span><span class="dv">2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> mean_Vp <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb57-32"><a href="#cb57-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb57-33"><a href="#cb57-33" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_10_raw <span class="ot">&lt;-</span> final_metrics_SMINN_10_raw <span class="sc">%&gt;%</span></span>
+<span id="cb57-34"><a href="#cb57-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
+<span id="cb57-35"><a href="#cb57-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">cols =</span> <span class="fu">starts_with</span>(<span class="st">"RMSE_"</span>),</span>
+<span id="cb57-36"><a href="#cb57-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_to =</span> <span class="st">"Parameter"</span>,</span>
+<span id="cb57-37"><a href="#cb57-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_prefix =</span> <span class="st">"RMSE_"</span>,</span>
+<span id="cb57-38"><a href="#cb57-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">"value"</span>)</span>
+<span id="cb57-39"><a href="#cb57-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb57-40"><a href="#cb57-40" aria-hidden="true" tabindex="-1"></a><span class="co"># Add the percentage of correctly predicted LLOQ concentration (binary variable)</span></span>
+<span id="cb57-41"><a href="#cb57-41" aria-hidden="true" tabindex="-1"></a>lloq_metrics_SMINN_10 <span class="ot">&lt;-</span> orig_SMINN_10 <span class="sc">%&gt;%</span></span>
+<span id="cb57-42"><a href="#cb57-42" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(CMIN_IND <span class="sc">&lt;</span> <span class="fl">0.5</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb57-43"><a href="#cb57-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">value =</span> <span class="fu">mean</span>(CMIN_PRED <span class="sc">&lt;</span> <span class="fl">0.5</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb57-44"><a href="#cb57-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Parameter =</span> <span class="st">"LLOQ"</span>)</span>
+<span id="cb57-45"><a href="#cb57-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb57-46"><a href="#cb57-46" aria-hidden="true" tabindex="-1"></a>final_metrics_SMINN_10 <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(final_metrics_SMINN_10_raw, lloq_metrics_SMINN_10) <span class="sc">%&gt;%</span></span>
+<span id="cb57-47"><a href="#cb57-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Method =</span> <span class="st">"SMINN"</span>, <span class="at">Obs =</span> <span class="dv">10</span>)</span>
+<span id="cb57-48"><a href="#cb57-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb57-49"><a href="#cb57-49" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(final_metrics_SMINN_10, <span class="at">n =</span> <span class="cn">Inf</span>, <span class="at">width =</span> <span class="cn">Inf</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN       62.2 SMINN     10
-2 CMAX       28.5 SMINN     10
-3 AUC        43.7 SMINN     10
-4 CL         21.3 SMINN     10
-5 Vc         40.6 SMINN     10
-6 Q          33.5 SMINN     10
-7 Vp         33.2 SMINN     10
-8 LLOQ       79.6 SMINN     10</code></pre>
+1 CMIN       35.1 SMINN     10
+2 CMAX       14.1 SMINN     10
+3 AUC        24.5 SMINN     10
+4 CL         11.1 SMINN     10
+5 Vc         21.0 SMINN     10
+6 Q          17.3 SMINN     10
+7 Vp         13.6 SMINN     10
+8 LLOQ       87.3 SMINN     10</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -1906,14 +1904,14 @@ window.Quarto = {
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN       97.6 NN_ODE     1
-2 CMAX       37.7 NN_ODE     1
-3 AUC        63.2 NN_ODE     1
-4 CL         25.1 NN_ODE     1
-5 Vc         43.0 NN_ODE     1
-6 Q          21.7 NN_ODE     1
-7 Vp         15.2 NN_ODE     1
-8 LLOQ       79.6 NN_ODE     1</code></pre>
+1 CMIN       52.4 NN_ODE     1
+2 CMAX       27.2 NN_ODE     1
+3 AUC        33.9 NN_ODE     1
+4 CL         19.6 NN_ODE     1
+5 Vc         39.3 NN_ODE     1
+6 Q          17.6 NN_ODE     1
+7 Vp         14.2 NN_ODE     1
+8 LLOQ       95.5 NN_ODE     1</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -2177,14 +2175,14 @@ window.Quarto = {
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN      93.6  NN_ODE     2
-2 CMAX      40.6  NN_ODE     2
-3 AUC       64.5  NN_ODE     2
-4 CL        37.6  NN_ODE     2
-5 Vc        48.8  NN_ODE     2
-6 Q         32.5  NN_ODE     2
-7 Vp        32.3  NN_ODE     2
-8 LLOQ       7.64 NN_ODE     2</code></pre>
+1 CMIN      16.0  NN_ODE     2
+2 CMAX       7.50 NN_ODE     2
+3 AUC       10.6  NN_ODE     2
+4 CL        16.1  NN_ODE     2
+5 Vc        16.0  NN_ODE     2
+6 Q         17.1  NN_ODE     2
+7 Vp        13.2  NN_ODE     2
+8 LLOQ      65.6  NN_ODE     2</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -2262,14 +2260,14 @@ window.Quarto = {
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN       87.4 NN_ODE     3
-2 CMAX       33.1 NN_ODE     3
-3 AUC        59.2 NN_ODE     3
-4 CL         30.0 NN_ODE     3
-5 Vc         35.1 NN_ODE     3
-6 Q          23.9 NN_ODE     3
-7 Vp         21.8 NN_ODE     3
-8 LLOQ       72.6 NN_ODE     3</code></pre>
+1 CMIN       26.6 NN_ODE     3
+2 CMAX       10.7 NN_ODE     3
+3 AUC        16.6 NN_ODE     3
+4 CL         12.5 NN_ODE     3
+5 Vc         17.0 NN_ODE     3
+6 Q          14.3 NN_ODE     3
+7 Vp         13.1 NN_ODE     3
+8 LLOQ       69.4 NN_ODE     3</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -2347,14 +2345,14 @@ window.Quarto = {
 <pre><code># A tibble: 8 × 4
   Parameter value Method   Obs
   &lt;chr&gt;     &lt;dbl&gt; &lt;chr&gt;  &lt;dbl&gt;
-1 CMIN       70.3 NN_ODE    10
-2 CMAX       25.8 NN_ODE    10
-3 AUC        48.1 NN_ODE    10
-4 CL         22.9 NN_ODE    10
-5 Vc         25.7 NN_ODE    10
-6 Q          21.2 NN_ODE    10
-7 Vp         15.5 NN_ODE    10
-8 LLOQ       42.7 NN_ODE    10</code></pre>
+1 CMIN      384.  NN_ODE    10
+2 CMAX      119.  NN_ODE    10
+3 AUC       251.  NN_ODE    10
+4 CL         17.5 NN_ODE    10
+5 Vc         19.6 NN_ODE    10
+6 Q          17.1 NN_ODE    10
+7 Vp         14.3 NN_ODE    10
+8 LLOQ       60.5 NN_ODE    10</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -2938,7 +2936,7 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb147-23"><a href="#cb147-23" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb147-24"><a href="#cb147-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculate half-life</span></span>
 <span id="cb147-25"><a href="#cb147-25" aria-hidden="true" tabindex="-1"></a>half_life_data_2 <span class="ot">&lt;-</span> half_life_data6 <span class="sc">%&gt;%</span></span>
-<span id="cb147-26"><a href="#cb147-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(<span class="sc">!</span>method <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Carlier"</span>, <span class="st">"Fournier"</span>, <span class="st">"Mellon"</span>, <span class="st">"Rambaud"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb147-26"><a href="#cb147-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>method <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Carlier"</span>, <span class="st">"Fournier"</span>, <span class="st">"Mellon"</span>, <span class="st">"Rambaud"</span>)) <span class="sc">%&gt;%</span></span>
 <span id="cb147-27"><a href="#cb147-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">K10_pred =</span> CL_pred<span class="sc">/</span>Vc_pred,</span>
 <span id="cb147-28"><a href="#cb147-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">K12_pred =</span> Q_pred<span class="sc">/</span>Vc_pred,</span>
 <span id="cb147-29"><a href="#cb147-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">K21_pred =</span> Q_pred<span class="sc">/</span>Vp_pred,</span>
@@ -4022,39 +4020,100 @@ t_{1/2} = \frac{ln(2)}{L_2}
 <span id="cb204-46"><a href="#cb204-46" aria-hidden="true" tabindex="-1"></a>    <span class="at">Obs =</span> <span class="fu">factor</span>(Obs, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"1"</span>, <span class="st">"2"</span>, <span class="st">"3"</span>, <span class="st">"10"</span>)),</span>
 <span id="cb204-47"><a href="#cb204-47" aria-hidden="true" tabindex="-1"></a>    <span class="at">Parameter =</span> <span class="fu">factor</span>(Parameter, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"CL"</span>, <span class="st">"VC"</span>, <span class="st">"Q"</span>, <span class="st">"VP"</span>, <span class="st">"Half-life"</span>)))</span>
 <span id="cb204-48"><a href="#cb204-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb204-49"><a href="#cb204-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb204-50"><a href="#cb204-50" aria-hidden="true" tabindex="-1"></a>combined_boxplot_primary <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(combined_data_primary,</span>
-<span id="cb204-51"><a href="#cb204-51" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> ratio, <span class="at">fill =</span> Obs)) <span class="sc">+</span></span>
-<span id="cb204-52"><a href="#cb204-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>(<span class="at">outlier.shape =</span> <span class="cn">NA</span>,</span>
-<span id="cb204-53"><a href="#cb204-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.8</span>,</span>
-<span id="cb204-54"><a href="#cb204-54" aria-hidden="true" tabindex="-1"></a>    <span class="at">width =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
-<span id="cb204-55"><a href="#cb204-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">1.25</span>),</span>
-<span id="cb204-56"><a href="#cb204-56" aria-hidden="true" tabindex="-1"></a>    <span class="at">linetype =</span> <span class="st">"dashed"</span>,</span>
-<span id="cb204-57"><a href="#cb204-57" aria-hidden="true" tabindex="-1"></a>    <span class="at">colour =</span> <span class="st">"black"</span>,</span>
-<span id="cb204-58"><a href="#cb204-58" aria-hidden="true" tabindex="-1"></a>    <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
-<span id="cb204-59"><a href="#cb204-59" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(Parameter <span class="sc">~</span> method,</span>
-<span id="cb204-60"><a href="#cb204-60" aria-hidden="true" tabindex="-1"></a>    <span class="at">scales =</span> <span class="st">"fixed"</span>) <span class="sc">+</span></span>
-<span id="cb204-61"><a href="#cb204-61" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(</span>
-<span id="cb204-62"><a href="#cb204-62" aria-hidden="true" tabindex="-1"></a>    <span class="at">name =</span> <span class="st">"Number of observations"</span>,</span>
-<span id="cb204-63"><a href="#cb204-63" aria-hidden="true" tabindex="-1"></a>    <span class="at">values =</span> <span class="fu">c</span>(</span>
-<span id="cb204-64"><a href="#cb204-64" aria-hidden="true" tabindex="-1"></a>      <span class="st">"1"</span> <span class="ot">=</span> <span class="st">"deepskyblue2"</span>,</span>
-<span id="cb204-65"><a href="#cb204-65" aria-hidden="true" tabindex="-1"></a>      <span class="st">"2"</span> <span class="ot">=</span> <span class="st">"darkorange1"</span>,</span>
-<span id="cb204-66"><a href="#cb204-66" aria-hidden="true" tabindex="-1"></a>      <span class="st">"3"</span> <span class="ot">=</span> <span class="st">"aquamarine3"</span>,</span>
-<span id="cb204-67"><a href="#cb204-67" aria-hidden="true" tabindex="-1"></a>      <span class="st">"10"</span> <span class="ot">=</span> <span class="st">"deeppink4"</span>)) <span class="sc">+</span></span>
-<span id="cb204-68"><a href="#cb204-68" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
-<span id="cb204-69"><a href="#cb204-69" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of observations"</span>,</span>
-<span id="cb204-70"><a href="#cb204-70" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Predicted / observed"</span>) <span class="sc">+</span></span>
-<span id="cb204-71"><a href="#cb204-71" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
-<span id="cb204-72"><a href="#cb204-72" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(</span>
-<span id="cb204-73"><a href="#cb204-73" aria-hidden="true" tabindex="-1"></a>    <span class="at">legend.position =</span> <span class="st">"bottom"</span>,</span>
-<span id="cb204-74"><a href="#cb204-74" aria-hidden="true" tabindex="-1"></a>    <span class="at">strip.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"white"</span>),</span>
-<span id="cb204-75"><a href="#cb204-75" aria-hidden="true" tabindex="-1"></a>    <span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">13</span>, <span class="at">face =</span> <span class="st">"bold"</span>),</span>
-<span id="cb204-76"><a href="#cb204-76" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>),</span>
-<span id="cb204-77"><a href="#cb204-77" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.text.y =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>),</span>
-<span id="cb204-78"><a href="#cb204-78" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">13</span>),</span>
-<span id="cb204-79"><a href="#cb204-79" aria-hidden="true" tabindex="-1"></a>    <span class="at">panel.spacing =</span> <span class="fu">unit</span>(<span class="fl">0.5</span>, <span class="st">"lines"</span>))</span>
-<span id="cb204-80"><a href="#cb204-80" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb204-81"><a href="#cb204-81" aria-hidden="true" tabindex="-1"></a>combined_boxplot_primary</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb204-49"><a href="#cb204-49" aria-hidden="true" tabindex="-1"></a>mpe_data_primary <span class="ot">&lt;-</span> combined_data_primary <span class="sc">%&gt;%</span></span>
+<span id="cb204-50"><a href="#cb204-50" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(Parameter, method, Obs) <span class="sc">%&gt;%</span></span>
+<span id="cb204-51"><a href="#cb204-51" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb204-52"><a href="#cb204-52" aria-hidden="true" tabindex="-1"></a>    <span class="at">MPE =</span> <span class="fu">mean</span>(ratio <span class="sc">-</span> <span class="dv">1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb204-53"><a href="#cb204-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">MdAPE =</span> <span class="fu">median</span>(<span class="fu">abs</span>(ratio <span class="sc">-</span> <span class="dv">1</span>), <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb204-54"><a href="#cb204-54" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb204-55"><a href="#cb204-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MPE_label =</span> <span class="fu">paste0</span>(<span class="fu">round</span>(MPE, <span class="dv">1</span>)))</span>
+<span id="cb204-56"><a href="#cb204-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb204-57"><a href="#cb204-57" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(mpe_data_primary, <span class="at">n=</span><span class="cn">Inf</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 40 × 6
+   Parameter method    Obs      MPE MdAPE MPE_label
+   &lt;fct&gt;     &lt;fct&gt;     &lt;fct&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;chr&gt;    
+ 1 CL        Averaging 1      2.61   7.22 2.6      
+ 2 CL        Averaging 2     -0.396  3.42 -0.4     
+ 3 CL        Averaging 3      0.574  2.16 0.6      
+ 4 CL        Averaging 10     0.297  1.70 0.3      
+ 5 CL        SMINN     1      2.21  11.3  2.2      
+ 6 CL        SMINN     2     -4.00   5.11 -4       
+ 7 CL        SMINN     3     -2.91   6.34 -2.9     
+ 8 CL        SMINN     10    -2.91   6.34 -2.9     
+ 9 VC        Averaging 1     33.3   30.5  33.3     
+10 VC        Averaging 2     29.7   16.7  29.7     
+11 VC        Averaging 3     23.7    8.26 23.7     
+12 VC        Averaging 10    23.0    6.83 23       
+13 VC        SMINN     1     14.3   21.0  14.3     
+14 VC        SMINN     2      0.542  9.86 0.5      
+15 VC        SMINN     3      3.63  11.4  3.6      
+16 VC        SMINN     10     3.63  11.4  3.6      
+17 Q         Averaging 1     68.2   25.6  68.2     
+18 Q         Averaging 2     12.1   17.0  12.1     
+19 Q         Averaging 3      1.26   5.97 1.3      
+20 Q         Averaging 10    21.5    1.98 21.5     
+21 Q         SMINN     1      4.45   6.40 4.5      
+22 Q         SMINN     2      5.31   8.73 5.3      
+23 Q         SMINN     3      6.06  11.8  6.1      
+24 Q         SMINN     10     6.06  11.8  6.1      
+25 VP        Averaging 1     17.0   21.1  17       
+26 VP        Averaging 2     -2.85  15.1  -2.9     
+27 VP        Averaging 3     -1.36   3.90 -1.4     
+28 VP        Averaging 10     0.914  1.30 0.9      
+29 VP        SMINN     1      8.46   9.71 8.5      
+30 VP        SMINN     2      6.74   7.27 6.7      
+31 VP        SMINN     3      7.37  10.9  7.4      
+32 VP        SMINN     10     7.37  10.9  7.4      
+33 Half-life Averaging 1     -5.49   4.65 -5.5     
+34 Half-life Averaging 2     -3.11   3.50 -3.1     
+35 Half-life Averaging 3     -0.802  2.92 -0.8     
+36 Half-life Averaging 10    -1.02   2.16 -1       
+37 Half-life SMINN     1      1.64   6.30 1.6      
+38 Half-life SMINN     2      7.49   6.84 7.5      
+39 Half-life SMINN     3      3.94   7.29 3.9      
+40 Half-life SMINN     10     3.94   7.29 3.9      </code></pre>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb206"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb206-1"><a href="#cb206-1" aria-hidden="true" tabindex="-1"></a>combined_boxplot_primary <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(combined_data_primary,</span>
+<span id="cb206-2"><a href="#cb206-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> ratio, <span class="at">fill =</span> Obs)) <span class="sc">+</span></span>
+<span id="cb206-3"><a href="#cb206-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>(<span class="at">outlier.shape =</span> <span class="cn">NA</span>,</span>
+<span id="cb206-4"><a href="#cb206-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.8</span>,</span>
+<span id="cb206-5"><a href="#cb206-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">width =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
+<span id="cb206-6"><a href="#cb206-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">1.25</span>),</span>
+<span id="cb206-7"><a href="#cb206-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">linetype =</span> <span class="st">"dashed"</span>,</span>
+<span id="cb206-8"><a href="#cb206-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">colour =</span> <span class="st">"black"</span>,</span>
+<span id="cb206-9"><a href="#cb206-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb206-10"><a href="#cb206-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> mpe_data_primary,</span>
+<span id="cb206-11"><a href="#cb206-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> Obs, <span class="at">y =</span> <span class="fl">1.8</span>, <span class="at">label =</span> MPE_label),</span>
+<span id="cb206-12"><a href="#cb206-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb206-13"><a href="#cb206-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">size =</span> <span class="fl">3.5</span>,</span>
+<span id="cb206-14"><a href="#cb206-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">vjust =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb206-15"><a href="#cb206-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(Parameter <span class="sc">~</span> method,</span>
+<span id="cb206-16"><a href="#cb206-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">scales =</span> <span class="st">"fixed"</span>) <span class="sc">+</span></span>
+<span id="cb206-17"><a href="#cb206-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(</span>
+<span id="cb206-18"><a href="#cb206-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">name =</span> <span class="st">"Number of observations"</span>,</span>
+<span id="cb206-19"><a href="#cb206-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">values =</span> <span class="fu">c</span>(</span>
+<span id="cb206-20"><a href="#cb206-20" aria-hidden="true" tabindex="-1"></a>      <span class="st">"1"</span> <span class="ot">=</span> <span class="st">"deepskyblue2"</span>,</span>
+<span id="cb206-21"><a href="#cb206-21" aria-hidden="true" tabindex="-1"></a>      <span class="st">"2"</span> <span class="ot">=</span> <span class="st">"darkorange1"</span>,</span>
+<span id="cb206-22"><a href="#cb206-22" aria-hidden="true" tabindex="-1"></a>      <span class="st">"3"</span> <span class="ot">=</span> <span class="st">"aquamarine3"</span>,</span>
+<span id="cb206-23"><a href="#cb206-23" aria-hidden="true" tabindex="-1"></a>      <span class="st">"10"</span> <span class="ot">=</span> <span class="st">"deeppink4"</span>)) <span class="sc">+</span></span>
+<span id="cb206-24"><a href="#cb206-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb206-25"><a href="#cb206-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of observations"</span>,</span>
+<span id="cb206-26"><a href="#cb206-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Predicted / observed"</span>) <span class="sc">+</span></span>
+<span id="cb206-27"><a href="#cb206-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb206-28"><a href="#cb206-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(</span>
+<span id="cb206-29"><a href="#cb206-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">legend.position =</span> <span class="st">"bottom"</span>,</span>
+<span id="cb206-30"><a href="#cb206-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">strip.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"white"</span>),</span>
+<span id="cb206-31"><a href="#cb206-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">13</span>, <span class="at">face =</span> <span class="st">"bold"</span>),</span>
+<span id="cb206-32"><a href="#cb206-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>),</span>
+<span id="cb206-33"><a href="#cb206-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.text.y =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>),</span>
+<span id="cb206-34"><a href="#cb206-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">13</span>),</span>
+<span id="cb206-35"><a href="#cb206-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">panel.spacing =</span> <span class="fu">unit</span>(<span class="fl">0.5</span>, <span class="st">"lines"</span>))</span>
+<span id="cb206-36"><a href="#cb206-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb206-37"><a href="#cb206-37" aria-hidden="true" tabindex="-1"></a>combined_boxplot_primary</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output-display">
 <div>
@@ -4065,42 +4124,42 @@ t_{1/2} = \frac{ln(2)}{L_2}
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb205"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb205-1"><a href="#cb205-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggsave</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Figures/Boxplot_MdAPE_primary.jpg"</span>), <span class="at">plot =</span> combined_boxplot_primary, <span class="at">width =</span> <span class="dv">9</span>, <span class="at">height =</span> <span class="dv">11</span>, <span class="at">units =</span> <span class="st">"in"</span>, <span class="at">dpi =</span> <span class="dv">900</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb207"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb207-1"><a href="#cb207-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggsave</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Figures/Boxplot_MdAPE_primary.jpg"</span>), <span class="at">plot =</span> combined_boxplot_primary, <span class="at">width =</span> <span class="dv">9</span>, <span class="at">height =</span> <span class="dv">11</span>, <span class="at">units =</span> <span class="st">"in"</span>, <span class="at">dpi =</span> <span class="dv">900</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb206"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb206-1"><a href="#cb206-1" aria-hidden="true" tabindex="-1"></a>SMINN_typical <span class="ot">&lt;-</span> SMINN_predictions1 <span class="sc">%&gt;%</span></span>
-<span id="cb206-2"><a href="#cb206-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&gt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb206-3"><a href="#cb206-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">SMINN =</span> C_PHYS, <span class="at">True =</span> IPRED_TRUE) <span class="sc">%&gt;%</span></span>
-<span id="cb206-4"><a href="#cb206-4" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, SMINN, True)</span>
-<span id="cb206-5"><a href="#cb206-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb206-6"><a href="#cb206-6" aria-hidden="true" tabindex="-1"></a>LSTM_typical <span class="ot">&lt;-</span> LSTM_predictions_1 <span class="sc">%&gt;%</span></span>
-<span id="cb206-7"><a href="#cb206-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&gt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb206-8"><a href="#cb206-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">LSTM =</span> IPRED_PRED) <span class="sc">%&gt;%</span></span>
-<span id="cb206-9"><a href="#cb206-9" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, LSTM)</span>
-<span id="cb206-10"><a href="#cb206-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb206-11"><a href="#cb206-11" aria-hidden="true" tabindex="-1"></a>NN_ODE_typical <span class="ot">&lt;-</span> SMINN_predictions1_theta <span class="sc">%&gt;%</span></span>
-<span id="cb206-12"><a href="#cb206-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&gt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb206-13"><a href="#cb206-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">NN_ODE =</span> C_PHYS) <span class="sc">%&gt;%</span></span>
-<span id="cb206-14"><a href="#cb206-14" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, NN_ODE)</span>
-<span id="cb206-15"><a href="#cb206-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb206-16"><a href="#cb206-16" aria-hidden="true" tabindex="-1"></a>DL_typical <span class="ot">&lt;-</span> <span class="fu">merge</span>(SMINN_typical, LSTM_typical,</span>
-<span id="cb206-17"><a href="#cb206-17" aria-hidden="true" tabindex="-1"></a>                    <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"TIME"</span>)) <span class="sc">%&gt;%</span></span>
-<span id="cb206-18"><a href="#cb206-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">merge</span>(NN_ODE_typical,</span>
-<span id="cb206-19"><a href="#cb206-19" aria-hidden="true" tabindex="-1"></a>        <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"TIME"</span>)) <span class="sc">%&gt;%</span></span>
-<span id="cb206-20"><a href="#cb206-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TIME =</span> TIME <span class="sc">+</span> <span class="dv">120</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb206-21"><a href="#cb206-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">time =</span> TIME)</span>
-<span id="cb206-22"><a href="#cb206-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb206-23"><a href="#cb206-23" aria-hidden="true" tabindex="-1"></a>typical_subjects <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/typical_subjects.csv"</span>))</span>
-<span id="cb206-24"><a href="#cb206-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb206-25"><a href="#cb206-25" aria-hidden="true" tabindex="-1"></a>typical_subjects <span class="ot">&lt;-</span> typical_subjects <span class="sc">%&gt;%</span></span>
-<span id="cb206-26"><a href="#cb206-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span><span class="fu">any_of</span>(<span class="fu">c</span>(<span class="st">"NN_ODE"</span>, <span class="st">"LSTM"</span>, <span class="st">"SMINN"</span>, <span class="st">"True"</span>)))</span>
-<span id="cb206-27"><a href="#cb206-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb206-28"><a href="#cb206-28" aria-hidden="true" tabindex="-1"></a>typical_subjects_comp <span class="ot">&lt;-</span> <span class="fu">merge</span>(typical_subjects, DL_typical, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"time"</span>))</span>
-<span id="cb206-29"><a href="#cb206-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb206-30"><a href="#cb206-30" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(typical_subjects_comp, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/typical_subjects.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb208"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb208-1"><a href="#cb208-1" aria-hidden="true" tabindex="-1"></a>SMINN_typical <span class="ot">&lt;-</span> SMINN_predictions1 <span class="sc">%&gt;%</span></span>
+<span id="cb208-2"><a href="#cb208-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&gt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb208-3"><a href="#cb208-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">SMINN =</span> C_PHYS, <span class="at">True =</span> IPRED_TRUE) <span class="sc">%&gt;%</span></span>
+<span id="cb208-4"><a href="#cb208-4" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, SMINN, True)</span>
+<span id="cb208-5"><a href="#cb208-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb208-6"><a href="#cb208-6" aria-hidden="true" tabindex="-1"></a>LSTM_typical <span class="ot">&lt;-</span> LSTM_predictions_1 <span class="sc">%&gt;%</span></span>
+<span id="cb208-7"><a href="#cb208-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&gt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb208-8"><a href="#cb208-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">LSTM =</span> IPRED_PRED) <span class="sc">%&gt;%</span></span>
+<span id="cb208-9"><a href="#cb208-9" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, LSTM)</span>
+<span id="cb208-10"><a href="#cb208-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb208-11"><a href="#cb208-11" aria-hidden="true" tabindex="-1"></a>NN_ODE_typical <span class="ot">&lt;-</span> SMINN_predictions1_theta <span class="sc">%&gt;%</span></span>
+<span id="cb208-12"><a href="#cb208-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&gt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb208-13"><a href="#cb208-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">NN_ODE =</span> C_PHYS) <span class="sc">%&gt;%</span></span>
+<span id="cb208-14"><a href="#cb208-14" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, NN_ODE)</span>
+<span id="cb208-15"><a href="#cb208-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb208-16"><a href="#cb208-16" aria-hidden="true" tabindex="-1"></a>DL_typical <span class="ot">&lt;-</span> <span class="fu">merge</span>(SMINN_typical, LSTM_typical,</span>
+<span id="cb208-17"><a href="#cb208-17" aria-hidden="true" tabindex="-1"></a>                    <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"TIME"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb208-18"><a href="#cb208-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">merge</span>(NN_ODE_typical,</span>
+<span id="cb208-19"><a href="#cb208-19" aria-hidden="true" tabindex="-1"></a>        <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"TIME"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb208-20"><a href="#cb208-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TIME =</span> TIME <span class="sc">+</span> <span class="dv">120</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb208-21"><a href="#cb208-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">time =</span> TIME)</span>
+<span id="cb208-22"><a href="#cb208-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb208-23"><a href="#cb208-23" aria-hidden="true" tabindex="-1"></a>typical_subjects <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/typical_subjects.csv"</span>))</span>
+<span id="cb208-24"><a href="#cb208-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb208-25"><a href="#cb208-25" aria-hidden="true" tabindex="-1"></a>typical_subjects <span class="ot">&lt;-</span> typical_subjects <span class="sc">%&gt;%</span></span>
+<span id="cb208-26"><a href="#cb208-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span><span class="fu">any_of</span>(<span class="fu">c</span>(<span class="st">"NN_ODE"</span>, <span class="st">"LSTM"</span>, <span class="st">"SMINN"</span>, <span class="st">"True"</span>)))</span>
+<span id="cb208-27"><a href="#cb208-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb208-28"><a href="#cb208-28" aria-hidden="true" tabindex="-1"></a>typical_subjects_comp <span class="ot">&lt;-</span> <span class="fu">merge</span>(typical_subjects, DL_typical, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"time"</span>))</span>
+<span id="cb208-29"><a href="#cb208-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb208-30"><a href="#cb208-30" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(typical_subjects_comp, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/typical_subjects.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 

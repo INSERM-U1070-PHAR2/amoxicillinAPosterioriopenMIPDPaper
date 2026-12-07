@@ -785,163 +785,6 @@ SMINN_summary <- tibble(
   mutate(Parameter = "AUC")
 ```
 
-## NN-ODE
-
-### Scenario 1
-
-```{r nn_ode-1, warning=FALSE, message=FALSE}
-NN_ODE_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_0.csv"))
-
-# Calculate AUC
-secondary_PK_NN_ODE_1 <- NN_ODE_0 %>%
-  group_by(ID) %>%
- summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
-  ungroup()
-
-AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
-
-orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_NN_ODE_1, by = "ID") %>%
-  mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
-  filter(RATIO_AUC < 1000)
-
-mean_AUC1_NN_ODE <- mean(orig_1$RATIO_AUC)
-mean_AUC1_NN_ODE
-CI_AUC1_NN_ODE <- t.test(orig_1$RATIO_AUC)$conf.int
-CI_AUC1_NN_ODE
-```
-
-### Scenario 2
-
-```{r nn_ode-2, warning=FALSE, message=FALSE}
-NN_ODE_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_01.csv"))
-
-# Calculate AUC
-secondary_PK_NN_ODE_2 <- NN_ODE_01 %>%
-  group_by(ID) %>%
- summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
-  ungroup()
-
-orig_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_NN_ODE_2, by = "ID") %>%
-  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
-
-mean_AUC2_NN_ODE <- mean(orig_2$RATIO_AUC)
-mean_AUC2_NN_ODE
-CI_AUC2_NN_ODE <- t.test(orig_2$RATIO_AUC)$conf.int
-CI_AUC2_NN_ODE
-```
-### Scenario 3
-
-```{r nn_ode-3, warning=FALSE, message=FALSE}
-NN_ODE_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_1.csv"))
-
-# Calculate AUC
-secondary_PK_NN_ODE_3 <- NN_ODE_1 %>%
-  group_by(ID) %>%
- summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
-  ungroup()
-
-orig_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_NN_ODE_3, by = "ID") %>%
-  mutate(RATIO_AUC = AUC_PRED/AUC_IND) %>%
-  filter(RATIO_AUC < 1000)
-
-mean_AUC3_NN_ODE <- mean(orig_3$RATIO_AUC)
-mean_AUC3_NN_ODE
-CI_AUC3_NN_ODE <- t.test(orig_3$RATIO_AUC)$conf.int
-CI_AUC3_NN_ODE
-```
-
-### Scenario 4
-
-```{r nn_ode-4, warning=FALSE, message=FALSE}
-NN_ODE_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_10.csv"))
-
-# Calculate AUC
-secondary_PK_NN_ODE_4 <- NN_ODE_10 %>%
-  group_by(ID) %>%
- summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
-  ungroup()
-
-orig_4 <- AMOX_CMAX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_NN_ODE_4, by = "ID") %>%
-  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
-
-mean_AUC4_NN_ODE <- mean(orig_4$RATIO_AUC)
-mean_AUC4_NN_ODE
-CI_AUC4_NN_ODE <- t.test(orig_4$RATIO_AUC)$conf.int
-CI_AUC4_NN_ODE
-```
-
-### Scenario 5
-
-```{r nn_ode-5, warning=FALSE, message=FALSE}
-NN_ODE_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_ODE_50.csv"))
-
-# Calculate AUC
-secondary_PK_NN_ODE_5 <- NN_ODE_50 %>%
-  group_by(ID) %>%
- summarise(
-    AUC_PRED   = trapz(TIME, C_PHYS)) %>%
-  ungroup()
-
-orig_5 <- AMOX_CMAX_VALID_inter_PopPK %>%
-  dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
-  distinct() %>%
-  drop_na() %>%
-  left_join(secondary_PK_NN_ODE_5, by = "ID") %>%
-  mutate(RATIO_AUC = AUC_PRED/AUC_IND)
-
-mean_AUC5_NN_ODE <- mean(orig_5$RATIO_AUC)
-mean_AUC5_NN_ODE
-CI_AUC5_NN_ODE <- t.test(orig_5$RATIO_AUC)$conf.int
-CI_AUC5_NN_ODE
-```
-
-```{r nn_ode-table, warning=FALSE, message=FALSE}
-NN_ODE_summary <- tibble(
-  Train = factor(
-    c(0, 0.1, 1, 10, 50),
-    levels = c(0, 0.1, 1, 10, 50)),
-  mean = c(
-    mean_AUC1_NN_ODE,
-    mean_AUC2_NN_ODE,
-    mean_AUC3_NN_ODE,
-    mean_AUC4_NN_ODE,
-    mean_AUC5_NN_ODE),
-  lower = c(
-    CI_AUC1_NN_ODE[1],
-    CI_AUC2_NN_ODE[1],
-    CI_AUC3_NN_ODE[1],
-    CI_AUC4_NN_ODE[1],
-    CI_AUC5_NN_ODE[1]),
-  upper = c(
-    CI_AUC1_NN_ODE[2],
-    CI_AUC2_NN_ODE[2],
-    CI_AUC3_NN_ODE[2],
-    CI_AUC4_NN_ODE[2],
-    CI_AUC5_NN_ODE[2])) %>%
-  mutate(Method = "NN_ODE") %>%
-  mutate(Parameter = "AUC")
-```
-
 
 ```{r final-graph, warning=FALSE, message=FALSE}
 # Put together the results in a table
@@ -959,14 +802,12 @@ extrapolability_dose_change <- ggplot(all_summary_dose_change,
     width = 0.15) +
   scale_color_manual(
     values = c(
-      #"NN_ODE"  = "darksalmon",
       "LSTM" = "darkorange4",
       "NN"  = "#F37735",
       "XGBoost"  = "darkslategray",
       "SMINN"  = "#A91A27")) +
   scale_shape_manual(
     values = c(
-      #"NN_ODE"     = 20,
       "LSTM" = 17, # triangle
       "NN" = 16, # circle
       "XGBoost" = 15, # square

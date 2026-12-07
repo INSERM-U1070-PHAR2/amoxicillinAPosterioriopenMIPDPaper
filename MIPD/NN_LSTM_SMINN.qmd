@@ -523,7 +523,6 @@ secondary_PK_SMINN_3 <- SMINN_predictions3 %>%
   ungroup()
 
 orig_SMINN_3 <- AMOX_VALID_inter_PopPK %>%
-
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
   distinct() %>%
   drop_na() %>%
@@ -606,7 +605,6 @@ orig_SMINN_10 <- AMOX_VALID_inter_PopPK %>%
   filter(ID < 10000) # Remove the four typical subjects
 
 final_metrics_SMINN_10_raw <- orig_SMINN_10 %>%
-   filter(ID < 10000) %>%  # Remove the four typical subjects
   summarise(RMSE_CMIN = sqrt(mean((CMIN_PRED[CMIN_IND >= 0.5] - CMIN_IND[CMIN_IND >= 0.5])^2, na.rm = TRUE)) / mean_CMIN * 100,
     RMSE_CMAX = sqrt(mean((CMAX_PRED - CMAX_IND)^2, na.rm = TRUE)) / mean_CMAX * 100,
     RMSE_AUC = sqrt(mean((AUC_PRED - AUC_IND)^2, na.rm = TRUE)) / mean_AUC * 100,
@@ -1489,7 +1487,7 @@ half_life_data6 <- merge(half_life_data5, vp_data_hl_2,
 
 # Calculate half-life
 half_life_data_2 <- half_life_data6 %>%
-    filter(!method %in% c("Carlier", "Fournier", "Mellon", "Rambaud")) %>%
+  filter(!method %in% c("Carlier", "Fournier", "Mellon", "Rambaud")) %>%
   mutate(K10_pred = CL_pred/Vc_pred,
     K12_pred = Q_pred/Vc_pred,
     K21_pred = Q_pred/Vp_pred,
@@ -2049,6 +2047,15 @@ combined_data_primary <- bind_rows(
     Obs = factor(Obs, levels = c("1", "2", "3", "10")),
     Parameter = factor(Parameter, levels = c("CL", "VC", "Q", "VP", "Half-life")))
 
+mpe_data_primary <- combined_data_primary %>%
+  group_by(Parameter, method, Obs) %>%
+  summarise(
+    MPE = mean(ratio - 1, na.rm = TRUE) * 100,
+    MdAPE = median(abs(ratio - 1), na.rm = TRUE) * 100,
+    .groups = "drop") %>%
+  mutate(MPE_label = paste0(round(MPE, 1)))
+
+print(mpe_data_primary, n=Inf)
 
 combined_boxplot_primary <- ggplot(combined_data_primary,
   aes(x = Obs, y = ratio, fill = Obs)) +
@@ -2059,6 +2066,11 @@ combined_boxplot_primary <- ggplot(combined_data_primary,
     linetype = "dashed",
     colour = "black",
     linewidth = 0.8) +
+  geom_text(data = mpe_data_primary,
+    aes(x = Obs, y = 1.8, label = MPE_label),
+    inherit.aes = FALSE,
+    size = 3.5,
+    vjust = 0) +
   facet_grid(Parameter ~ method,
     scales = "fixed") +
   scale_fill_manual(
