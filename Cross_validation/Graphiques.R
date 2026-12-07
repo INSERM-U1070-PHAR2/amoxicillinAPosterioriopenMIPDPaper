@@ -156,11 +156,6 @@ combined_boxplot <- ggplot(combined_data,
   geom_boxplot(outlier.shape = NA,
                alpha = 0.8,
                width = 0.7) +
-  geom_text(data = mdape_data,
-            aes(x = Obs, y = 1.85, label = MdAPE_label),
-            inherit.aes = FALSE,
-            size = 3,
-            vjust = 0) +
   geom_hline(yintercept = c(0.8, 1.25),
              linetype = "dashed",
              colour = "black",
