@@ -826,6 +826,6 @@ extrapolability_dose_change <- ggplot(all_summary_dose_change,
 
 extrapolability_dose_change
 
-ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Dose_change.jpg"), plot = extrapolability_dose_change, width = 8, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Fig6.jpg"), plot = extrapolability_dose_change, width = 8, height = 6, units = "in", dpi = 600)
 
 ```

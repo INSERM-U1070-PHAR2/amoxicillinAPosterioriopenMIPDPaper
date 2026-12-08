@@ -1886,7 +1886,7 @@ combined_boxplot <- ggplot(combined_data,
 combined_boxplot
 
 
-ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Boxplot_MdAPE.jpg"), plot = combined_boxplot, width = 9, height = 7, units = "in", dpi = 900)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Fig2.jpg"), plot = combined_boxplot, width = 9, height = 7, units = "in", dpi = 900)
 
 ##### stratification based on model cohort #####
 
@@ -1940,7 +1940,7 @@ combined_boxplot_cohort <- ggplot(combined_data_filt,
 combined_boxplot_cohort
 
 
-ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Boxplot_MdAPE_cohort.jpg"), plot = combined_boxplot_cohort, width = 12, height = 15, units = "in", dpi = 900)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Fig4.jpg"), plot = combined_boxplot_cohort, width = 12, height = 15, units = "in", dpi = 900)
 
 ##### stratification based on CRCL category #####
 
@@ -2096,7 +2096,7 @@ combined_boxplot_primary <- ggplot(combined_data_primary,
 combined_boxplot_primary
 
 
-ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Boxplot_MdAPE_primary.jpg"), plot = combined_boxplot_primary, width = 9, height = 11, units = "in", dpi = 900)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Fig5.jpg"), plot = combined_boxplot_primary, width = 9, height = 11, units = "in", dpi = 900)
 ```
 
 

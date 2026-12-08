@@ -325,5 +325,5 @@ typical_av <- ggplot(
 
 typical_av
 
-ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/typical_subjects.jpg"), plot = typical_av, width = 10, height = 8, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Fig3.jpg"), plot = typical_av, width = 10, height = 8, units = "in", dpi = 600)
 
