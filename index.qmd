@@ -1,3 +1,6 @@
-# Preface {.unnumbered}
+# *A posteriori* MIPD of amoxicillin
 
-This book contains all that is related to the a posteriori MIPD developed in STP-BRIOCHE project.
+## Preface {.unnumbered}
+
+This book contains all that is related to the paper "From Model Averaging to Deep Learning: Precision Dosing of Amoxicillin in Intensive Care".
+

@@ -229,5 +229,25 @@
       "MIPD",
       "<span class='chapter-number'>6</span>  <span class='chapter-title'>Neural network (NN), long-short term memory neural network (LSTM) and semi-mechanistically-informed neural network (SMINN) - multiple observations</span>"
     ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "STP-BRIOCHE : A posteriori MIPD - Amoxicillin",
+    "section": "",
+    "text": "1 A posteriori MIPD of amoxicillin",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>*A posteriori* MIPD of amoxicillin</span>"
+    ]
+  },
+  {
+    "objectID": "index.html#preface",
+    "href": "index.html#preface",
+    "title": "STP-BRIOCHE : A posteriori MIPD - Amoxicillin",
+    "section": "Preface",
+    "text": "Preface\nThis book contains all that is related to the paper “From Model Averaging to Deep Learning: Precision Dosing of Amoxicillin in Intensive Care”.",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>*A posteriori* MIPD of amoxicillin</span>"
+    ]
   }
 ]
