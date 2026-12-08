@@ -296,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(yardstick)</span>
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(purgeR)</span>
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/Model_averaging.qmd"</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/Model_averaging.qmd"</span>)</span>
 <span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1991</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
@@ -386,13 +386,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>amox_Carlier  <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/amox_Carlier_post"</span>))</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>amox_Fournier <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/amox_Fournier_post"</span>))</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>amox_Mellon   <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/amox_Mellon_post"</span>))</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>amox_Rambaud  <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/amox_Rambaud_post"</span>))</span>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>amox_Carlier  <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/amox_Carlier_post"</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>amox_Fournier <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/amox_Fournier_post"</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>amox_Mellon   <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/amox_Mellon_post"</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>amox_Rambaud  <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/amox_Rambaud_post"</span>))</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Load the table with the dosing regimens</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>dosing_table <span class="ot">&lt;-</span> <span class="fu">read_csv2</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/dosing_regimen_table_amox.csv"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>dosing_table <span class="ot">&lt;-</span> <span class="fu">read_csv2</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/dosing_regimen_table_amox.csv"</span>)) <span class="sc">%&gt;%</span></span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">tinf =</span> <span class="fu">as.numeric</span>(tinf),</span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">amt =</span> <span class="fu">as.numeric</span>(amt),</span>
@@ -401,7 +401,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">cmt  =</span> <span class="fu">as.numeric</span>(cmt)</span>
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>AMOX_CMIN_TEST_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"</span>))</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>AMOX_CMIN_TEST_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK.csv"</span>))</span>
 <span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>AMOX_CMIN_TEST <span class="ot">&lt;-</span> AMOX_CMIN_TEST_raw <span class="sc">%&gt;%</span></span>
 <span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ID <span class="sc">&lt;</span> <span class="dv">10000</span>) <span class="sc">%&gt;%</span> <span class="co"># Remove typical subjects only used for a graph</span></span>
@@ -1002,7 +1002,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb20-40"><a href="#cb20-40" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) <span class="sc">%&gt;%</span></span>
 <span id="cb20-41"><a href="#cb20-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>()</span>
 <span id="cb20-42"><a href="#cb20-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-43"><a href="#cb20-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_3.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb20-43"><a href="#cb20-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_3.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 </section>
@@ -1347,7 +1347,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb33-40"><a href="#cb33-40" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) <span class="sc">%&gt;%</span></span>
 <span id="cb33-41"><a href="#cb33-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>()</span>
 <span id="cb33-42"><a href="#cb33-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb33-43"><a href="#cb33-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table_2, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_2.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb33-43"><a href="#cb33-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table_2, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_2.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 </section>
@@ -1694,7 +1694,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb46-40"><a href="#cb46-40" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) <span class="sc">%&gt;%</span></span>
 <span id="cb46-41"><a href="#cb46-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>()</span>
 <span id="cb46-42"><a href="#cb46-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb46-43"><a href="#cb46-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table_1, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_1.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb46-43"><a href="#cb46-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table_1, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_1.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 </section>
@@ -2000,7 +2000,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <details class="code-fold">
 <summary>Show the code</summary>
 <div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Bind together all the results and export them</span></span>
-<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>Multiple_observations_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/Multiple_observations.csv"</span>))</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>Multiple_observations_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/Multiple_observations.csv"</span>))</span>
 <span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>final_res <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(averaging_3obs, carlier_3obs, fournier_3obs, mellon_3obs, rambaud_3obs, averaging_2obs, carlier_2obs, fournier_2obs, mellon_2obs, rambaud_2obs, averaging_10obs, carlier_10obs, fournier_10obs, mellon_10obs, rambaud_10obs, averaging_1obs, carlier_1obs, fournier_1obs, mellon_1obs, rambaud_1obs)</span>
 <span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a></span>
@@ -2017,7 +2017,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb59-16"><a href="#cb59-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>Method <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Averaging"</span>, <span class="st">"Carlier"</span>, <span class="st">"Fournier"</span>, <span class="st">"Mellon"</span>, <span class="st">"Rambaud"</span>)) <span class="sc">%&gt;%</span></span>
 <span id="cb59-17"><a href="#cb59-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_rows</span>(final_res_fin)</span>
 <span id="cb59-18"><a href="#cb59-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(Multiple_observations, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/Multiple_observations.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(Multiple_observations, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/Multiple_observations.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 <div class="cell">
@@ -2065,7 +2065,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb60-40"><a href="#cb60-40" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Fournier, Vc_Fournier, CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Fournier, Vp_Fournier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Fournier, Cmax_Fournier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Fournier, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) <span class="sc">%&gt;%</span></span>
 <span id="cb60-41"><a href="#cb60-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>()</span>
 <span id="cb60-42"><a href="#cb60-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb60-43"><a href="#cb60-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table_10, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_10.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb60-43"><a href="#cb60-43" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_table_10, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_10.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 </section>

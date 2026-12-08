@@ -47,7 +47,7 @@ predict AUC for a subject whose dose for today was halved:
 In the test data, the dose is halved for all subjects for today and the mean and and 95 % confidence interval of the predicted vs real secondary PK parameters is calculated.
 
 ```{r data-preprocess, warning=FALSE, message=FALSE}
-here::i_am("amoxicillinaposterioripaper/Dose_change/Dose_change.qmd")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Dose_change/Dose_change.qmd")
 set.seed(1991)
 ```
 
@@ -174,12 +174,12 @@ return(test_results = test_final)
 ## XGBoost
 
 ```{r import-data-xgboost, warning=FALSE, message=FALSE}
-NN_valid <- read.csv(here("amoxicillinaposterioripaper/Data/NN_valid_dose_change.csv"), quote = "")
-NN_train <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train.csv"), quote = "")
-Train_NN01 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_2.csv"), quote = "")
-Train_NN1 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_20.csv"), quote = "")
-Train_NN10 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_200.csv"), quote = "")
-Train_NN50 <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train_dose_change_1000.csv"), quote = "")
+NN_valid <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_valid_dose_change.csv"), quote = "")
+NN_train <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train.csv"), quote = "")
+Train_NN01 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train_dose_change_2.csv"), quote = "")
+Train_NN1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train_dose_change_20.csv"), quote = "")
+Train_NN10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train_dose_change_200.csv"), quote = "")
+Train_NN50 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train_dose_change_1000.csv"), quote = "")
 ```
 
 ### Scenario 1
@@ -358,7 +358,7 @@ XGBoost_summary = bind_rows(XGBoost_summary_AUC)
 ### Scenario 1
 
 ```{r lstm-1, warning=FALSE, message=FALSE}
-LSTM_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_0.csv"))
+LSTM_0 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/LSTM_0.csv"))
 
 # Calculate AUC
 secondary_PK_LSTM_1 <- LSTM_0 %>%
@@ -367,7 +367,7 @@ secondary_PK_LSTM_1 <- LSTM_0 %>%
     AUC_PRED   = trapz(TIME, IPRED_PRED)) %>%
   ungroup()
 
-AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
+AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
 
 orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -385,7 +385,7 @@ CI_AUC1_LSTM
 ### Scenario 2
 
 ```{r lstm-2, warning=FALSE, message=FALSE}
-LSTM_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_01.csv"))
+LSTM_01 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/LSTM_01.csv"))
 
 # Calculate AUC
 secondary_PK_LSTM_2 <- LSTM_01 %>%
@@ -409,7 +409,7 @@ CI_AUC2_LSTM
 ### Scenario 3
 
 ```{r lstm-3, warning=FALSE, message=FALSE}
-LSTM_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_1.csv"))
+LSTM_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/LSTM_1.csv"))
 
 # Calculate AUC
 secondary_PK_LSTM_3 <- LSTM_1 %>%
@@ -434,7 +434,7 @@ CI_AUC3_LSTM
 ### Scenario 4
 
 ```{r lstm-4, warning=FALSE, message=FALSE}
-LSTM_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_10.csv"))
+LSTM_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/LSTM_10.csv"))
 
 # Calculate AUC
 secondary_PK_LSTM_4 <- LSTM_10 %>%
@@ -459,7 +459,7 @@ CI_AUC4_LSTM
 ### Scenario 5
 
 ```{r lstm-5, warning=FALSE, message=FALSE}
-LSTM_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/LSTM_50.csv"))
+LSTM_50 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/LSTM_50.csv"))
 
 # Calculate AUC
 secondary_PK_LSTM_5 <- LSTM_50 %>%
@@ -513,7 +513,7 @@ LSTM_summary <- tibble(
 ### Scenario 1
 
 ```{r nn-1, warning=FALSE, message=FALSE}
-NN_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_0.csv"))
+NN_0 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/NN_0.csv"))
 
 orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -531,7 +531,7 @@ CI_AUC1_NN
 ### Scenario 2
 
 ```{r nn-2, warning=FALSE, message=FALSE}
-NN_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_01.csv"))
+NN_01 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/NN_01.csv"))
 
 orig_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -549,7 +549,7 @@ CI_AUC2_NN
 ### Scenario 3
 
 ```{r nn-3, warning=FALSE, message=FALSE}
-NN_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_1.csv"))
+NN_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/NN_1.csv"))
 
 orig_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -567,7 +567,7 @@ CI_AUC3_NN
 ### Scenario 4
 
 ```{r nn-4, warning=FALSE, message=FALSE}
-NN_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_10.csv"))
+NN_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/NN_10.csv"))
 
 orig_4 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -585,7 +585,7 @@ CI_AUC4_NN
 ### Scenario 5
 
 ```{r nn-5, warning=FALSE, message=FALSE}
-NN_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/NN_50.csv"))
+NN_50 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/NN_50.csv"))
 
 orig_5 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -633,7 +633,7 @@ NN_summary <- tibble(
 ### Scenario 1
 
 ```{r sminn-1, warning=FALSE, message=FALSE}
-SMINN_0 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_0.csv"))
+SMINN_0 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/SMINN_0.csv"))
 
 # Calculate AUC
 secondary_PK_SMINN_1 <- SMINN_0 %>%
@@ -642,7 +642,7 @@ secondary_PK_SMINN_1 <- SMINN_0 %>%
     AUC_PRED   = trapz(TIME, C_PHYS)) %>%
   ungroup()
 
-AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
+AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"))
 
 orig_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -661,7 +661,7 @@ CI_AUC1_SMINN
 ### Scenario 2
 
 ```{r sminn-2, warning=FALSE, message=FALSE}
-SMINN_01 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_01.csv"))
+SMINN_01 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/SMINN_01.csv"))
 
 # Calculate AUC
 secondary_PK_SMINN_2 <- SMINN_01 %>%
@@ -685,7 +685,7 @@ CI_AUC2_SMINN
 ### Scenario 3
 
 ```{r sminn-3, warning=FALSE, message=FALSE}
-SMINN_1 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_1.csv"))
+SMINN_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/SMINN_1.csv"))
 
 # Calculate AUC
 secondary_PK_SMINN_3 <- SMINN_1 %>%
@@ -711,7 +711,7 @@ CI_AUC3_SMINN
 ### Scenario 4
 
 ```{r sminn-4, warning=FALSE, message=FALSE}
-SMINN_10 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_10.csv"))
+SMINN_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/SMINN_10.csv"))
 
 # Calculate AUC
 secondary_PK_SMINN_4 <- SMINN_10 %>%
@@ -736,7 +736,7 @@ CI_AUC4_SMINN
 ### Scenario 5
 
 ```{r sminn-5, warning=FALSE, message=FALSE}
-SMINN_50 <- read.csv(here("amoxicillinaposterioripaper/Dose_change/SMINN_50.csv"))
+SMINN_50 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Dose_change/SMINN_50.csv"))
 
 # Calculate AUC
 secondary_PK_SMINN_5 <- SMINN_50 %>%
@@ -826,6 +826,6 @@ extrapolability_dose_change <- ggplot(all_summary_dose_change,
 
 extrapolability_dose_change
 
-ggsave(here("amoxicillinaposterioripaper/Figures/Dose_change.jpg"), plot = extrapolability_dose_change, width = 8, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Dose_change.jpg"), plot = extrapolability_dose_change, width = 8, height = 6, units = "in", dpi = 600)
 
 ```

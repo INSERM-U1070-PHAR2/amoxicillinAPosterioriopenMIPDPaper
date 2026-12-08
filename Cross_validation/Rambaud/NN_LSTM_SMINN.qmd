@@ -133,12 +133,12 @@ not decrease at least 0.01 for three consecutive epochs.
 ```{r nn-1obs, warning=FALSE, message=FALSE}
 set.seed(1991)
 
-here::i_am("amoxicillinaposterioripaper/Cross_validation/Rambaud/NN_LSTM_SMINN.qmd")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/NN_LSTM_SMINN.qmd")
 
-NN_predictions1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/NN_predictions_1.csv")) %>%
+NN_predictions1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/NN_predictions_1.csv")) %>%
   distinct()
 
-AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"))
+AMOX_CMAX_VALID_inter_PopPK <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK.csv"))
 
 orig_NN_1 <- AMOX_CMAX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, SEX, WT, BURN, ICU, OBESE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND) %>%
@@ -184,7 +184,7 @@ NN_distribution <- orig_NN_1 %>%
   dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
 
 # Add parameter distribution to the table
-param_distribution <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_1.csv"))
+param_distribution <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_1.csv"))
 
 param_distribution_NN <- param_distribution %>%
    dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
@@ -195,7 +195,7 @@ param_distribution_NN <- param_distribution %>%
 ### 2 observations
 
 ```{r nn-2obs, warning=FALSE, message=FALSE}
-NN_predictions1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/NN_predictions_2.csv")) %>%
+NN_predictions1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/NN_predictions_2.csv")) %>%
   distinct()
 
 orig_NN_2 <- AMOX_CMAX_VALID_inter_PopPK %>%
@@ -234,7 +234,7 @@ NN_distribution_2 <- orig_NN_2 %>%
   dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
 
 # Add parameter distribution to the table
-param_distribution_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_2.csv"))
+param_distribution_2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_2.csv"))
 
 param_distribution_NN_2 <- param_distribution_2 %>%
   dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
@@ -245,7 +245,7 @@ param_distribution_NN_2 <- param_distribution_2 %>%
 ### 3 observations
 
 ```{r nn-3obs, warning=FALSE, message=FALSE}
-NN_predictions3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/NN_predictions_3.csv")) %>%
+NN_predictions3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/NN_predictions_3.csv")) %>%
   distinct()
 
 orig_NN_3 <- AMOX_CMAX_VALID_inter_PopPK %>%
@@ -284,7 +284,7 @@ NN_distribution_3 <- orig_NN_3 %>%
   dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
 
 # Add parameter distribution to the table
-param_distribution_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_3.csv"))
+param_distribution_3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_3.csv"))
 
 param_distribution_NN_3 <- param_distribution_3 %>%
   dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
@@ -295,7 +295,7 @@ param_distribution_NN_3 <- param_distribution_3 %>%
 ### 10 observations
 
 ```{r nn-10obs, warning=FALSE, message=FALSE}
-NN_predictions10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/NN_predictions_10.csv")) %>%
+NN_predictions10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/NN_predictions_10.csv")) %>%
   distinct()
 
 orig_NN_10 <- AMOX_CMAX_VALID_inter_PopPK %>%
@@ -334,7 +334,7 @@ NN_distribution_10 <- orig_NN_10 %>%
   dplyr::select(ID, Cmax_NN, CMIN_NN, AUC_NN, AUC_True, CMIN_True, Cmax_True, CL_True, Vc_True, Q_True, Vp_True, CREAT, AGE, SEX, WT, BURN, ICU, OBESE)
 
 # Add parameter distribution to the table
-param_distribution_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_10.csv"))
+param_distribution_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_10.csv"))
 
 param_distribution_NN_10 <- param_distribution_10 %>%
   dplyr::select(-any_of(c( "Cmax_NN", "CMIN_NN", "AUC_NN", "AUC_True", "CMIN_True", "Cmax_True", "CL_True", "Vc_True", "Q_True", "Vp_True", "CREAT", "AGE", "SEX", "WT", "BURN", "ICU", "OBESE"))) %>%
@@ -347,7 +347,7 @@ param_distribution_NN_10 <- param_distribution_10 %>%
 ### 1 observation
 
 ```{r sminn-1obs, warning=FALSE, message=FALSE}
-SMINN_predictions1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/SMINN_1.csv"))
+SMINN_predictions1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/SMINN_1.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_SMINN_1 <- SMINN_predictions1 %>%
@@ -363,7 +363,7 @@ secondary_PK_SMINN_1 <- SMINN_predictions1 %>%
     Vp_PRED = first(Vp_pred)) %>%
   ungroup()
 
-AMOX_VALID_inter_PopPK <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"))
+AMOX_VALID_inter_PopPK <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK.csv"))
 
 orig_SMINN_1 <- AMOX_VALID_inter_PopPK %>%
   dplyr::select(ID, CREAT, AGE, DOSE_ADM, CL, Vc, Q, Vp, CMIN_IND, CMAX_IND, AUC_IND, TOVERMIC_IND, CRCL_cat, MODEL_COHORT) %>%
@@ -413,7 +413,7 @@ param_distribution_SMINN <- param_distribution_NN %>%
 ### 2 observations
 
 ```{r sminn-2obs, warning=FALSE, message=FALSE}
-SMINN_predictions2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/SMINN_2.csv"))
+SMINN_predictions2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/SMINN_2.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_SMINN_2 <- SMINN_predictions2 %>%
@@ -506,7 +506,7 @@ plots
 ### 3 observations
 
 ```{r sminn-3obs, warning=FALSE, message=FALSE}
-SMINN_predictions3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/SMINN_3.csv"))
+SMINN_predictions3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/SMINN_3.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_SMINN_3 <- SMINN_predictions3 %>%
@@ -572,7 +572,7 @@ param_distribution_SMINN_3 <- param_distribution_NN_3 %>%
 ### 10 observations
 
 ```{r sminn-10obs, warning=FALSE, message=FALSE}
-SMINN_predictions10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/SMINN_10.csv"))
+SMINN_predictions10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/SMINN_10.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_SMINN_10 <- SMINN_predictions10 %>%
@@ -640,7 +640,7 @@ param_distribution_SMINN_10 <- param_distribution_NN_10 %>%
 ### 1 observation
 
 ```{r lstm-1obs, warning=FALSE, message=FALSE}
-LSTM_predictions_1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/LSTM_1.csv"))
+LSTM_predictions_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/LSTM_1.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_LSTM_1 <- LSTM_predictions_1 %>%
@@ -692,13 +692,13 @@ param_distribution_all <- param_distribution_SMINN %>%
   left_join(LSTM_distribution, by = "ID") %>%
   distinct()
 
-write.csv(param_distribution_all, here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_1.csv"), quote = F, row.names = F)
+write.csv(param_distribution_all, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_1.csv"), quote = F, row.names = F)
 ```
 
 ### 2 observations
 
 ```{r lstm-2obs, warning=FALSE, message=FALSE}
-LSTM_predictions_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/LSTM_2.csv"))
+LSTM_predictions_2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/LSTM_2.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_LSTM_2 <- LSTM_predictions_2 %>%
@@ -750,7 +750,7 @@ param_distribution_all_2 <- param_distribution_SMINN_2 %>%
   left_join(LSTM_distribution_2, by = "ID") %>%
   distinct()
 
-write.csv(param_distribution_all_2, here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_2.csv"), quote = F, row.names = F)
+write.csv(param_distribution_all_2, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_2.csv"), quote = F, row.names = F)
 ```
 
 
@@ -782,7 +782,7 @@ plots
 ### 3 observations
 
 ```{r lstm-3obs, warning=FALSE, message=FALSE}
-LSTM_predictions_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/LSTM_3.csv"))
+LSTM_predictions_3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/LSTM_3.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_LSTM_3 <- LSTM_predictions_3 %>%
@@ -834,13 +834,13 @@ param_distribution_all_3 <- param_distribution_SMINN_3 %>%
   left_join(LSTM_distribution_3, by = "ID") %>%
   distinct()
 
-write.csv(param_distribution_all_3, here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_3.csv"), quote = F, row.names = F)
+write.csv(param_distribution_all_3, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_3.csv"), quote = F, row.names = F)
 ```
 
 ### 10 observations
 
 ```{r lstm-10obs, warning=FALSE, message=FALSE}
-LSTM_predictions_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/LSTM_10.csv"))
+LSTM_predictions_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/LSTM_10.csv"))
 
 # Calculate secondary PK parameters
 secondary_PK_LSTM_10 <- LSTM_predictions_10 %>%
@@ -892,12 +892,12 @@ param_distribution_all_10 <- param_distribution_SMINN_10 %>%
   left_join(LSTM_distribution_10, by = "ID") %>%
   distinct()
 
-write.csv(param_distribution_all_10, here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_10.csv"), quote = F, row.names = F)
+write.csv(param_distribution_all_10, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_10.csv"), quote = F, row.names = F)
 ```
 
 ```{r results-table-nn-lstm-sminn, warning=FALSE, message=FALSE}
 # Bind together all the results and export them
-MIP_raw <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/Multiple_observations.csv"))
+MIP_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/Multiple_observations.csv"))
 
 final_res <- bind_rows(final_metrics_NN_3, final_metrics_NN_10, final_metrics_SMINN_3, final_metrics_SMINN_10, final_metrics_LSTM_3, final_metrics_NN_2, final_metrics_SMINN_2, final_metrics_LSTM_2, final_metrics_NN_1, final_metrics_SMINN_1, final_metrics_LSTM_1, final_metrics_LSTM_10)
 
@@ -1026,11 +1026,11 @@ plot_cmax
 plot_cl
 plot_vc
 
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/AUC_boxplots.jpg"), plot = plot_auc, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/CMIN_boxplots.jpg"), plot = plot_cmin, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/CMAX_boxplots.jpg"), plot = plot_cmax, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/CL_boxplots.jpg"), plot = plot_cl, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/VC_boxplots.jpg"), plot = plot_vc, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/AUC_boxplots.jpg"), plot = plot_auc, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/CMIN_boxplots.jpg"), plot = plot_cmin, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/CMAX_boxplots.jpg"), plot = plot_cmax, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/CL_boxplots.jpg"), plot = plot_cl, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/VC_boxplots.jpg"), plot = plot_vc, width = 9, height = 6, units = "in", dpi = 600)
 
 combined_plot <-
   (plot_auc  | plot_cmin) /
@@ -1039,7 +1039,7 @@ combined_plot <-
 
 combined_plot
 
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/Boxplots_combined_1obs.jpg"), plot = combined_plot, width = 8, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/Boxplots_combined_1obs.jpg"), plot = combined_plot, width = 8, height = 12, units = "in", dpi = 600)
 ```
 
 Boxplots for 2 observations:
@@ -1067,11 +1067,11 @@ plot_cmax_2
 plot_cl_2
 plot_vc_2
 
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/AUC_boxplots_2.jpg"), plot = plot_auc_2, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/CMIN_boxplots_2.jpg"), plot = plot_cmin_2, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/CMAX_boxplots_2.jpg"), plot = plot_cmax_2, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/CL_boxplots_2.jpg"), plot = plot_cl_2, width = 9, height = 6, units = "in", dpi = 600)
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/VC_boxplots_2.jpg"), plot = plot_vc_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/AUC_boxplots_2.jpg"), plot = plot_auc_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/CMIN_boxplots_2.jpg"), plot = plot_cmin_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/CMAX_boxplots_2.jpg"), plot = plot_cmax_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/CL_boxplots_2.jpg"), plot = plot_cl_2, width = 9, height = 6, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/VC_boxplots_2.jpg"), plot = plot_vc_2, width = 9, height = 6, units = "in", dpi = 600)
 
 combined_plot_2 <-
   (plot_auc_2  | plot_cmin_2) /
@@ -1080,7 +1080,7 @@ combined_plot_2 <-
 
 combined_plot_2
 
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/Boxplots_combined_2obs.jpg"), plot = combined_plot_2, width = 8, height = 12, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/Boxplots_combined_2obs.jpg"), plot = combined_plot_2, width = 8, height = 12, units = "in", dpi = 600)
 
 ```
 

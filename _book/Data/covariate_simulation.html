@@ -367,8 +367,8 @@ window.Quarto = {
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"amoxicillinaposterioripaper/Data/covariate_simulation.qmd"</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>cov_data <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cov_distrib_from_papers.csv"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/covariate_simulation.qmd"</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>cov_data <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cov_distrib_from_papers.csv"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 <p>For each included paper we want to simulate 1000 patients. We define a patient by a vector of covariate values. The covariates of interest are :</p>
@@ -473,7 +473,7 @@ window.Quarto = {
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Carlier_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Carlier_F.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Carlier_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Carlier_F.rds"</span>))</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Carlier_F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -527,7 +527,7 @@ CRCL_MDRD_log    1.00000000</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Carlier_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Carlier_M.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Carlier_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Carlier_M.rds"</span>))</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Carlier_M)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -2003,7 +2003,7 @@ Max
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Fournier_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Fournier_F.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Fournier_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Fournier_F.rds"</span>))</span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Fournier_F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -2039,7 +2039,7 @@ CRCL_CG  0.25180837  1.0000000</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Fournier_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Fournier_M.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Fournier_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Fournier_M.rds"</span>))</span>
 <span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Fournier_M)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -3086,7 +3086,7 @@ Max
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Mellon_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Mellon_F.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Mellon_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Mellon_F.rds"</span>))</span>
 <span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Mellon_F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -3124,7 +3124,7 @@ CRCL_MDRD_norm -0.02324118  0.009471973  0.009607333    1.000000000</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Mellon_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Mellon_M.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Mellon_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Mellon_M.rds"</span>))</span>
 <span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Mellon_M)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -4190,7 +4190,7 @@ Max
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb82"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Rambaud_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Rambaud_F.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb82"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Rambaud_F <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Rambaud_F.rds"</span>))</span>
 <span id="cb82-2"><a href="#cb82-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Rambaud_F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -4228,7 +4228,7 @@ CRCL_MDRD_norm  0.04109155  0.04153856 -0.1592572     1.00000000</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Rambaud_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/cor_matrix_Rambaud_M.rds"</span>))</span>
+<div class="sourceCode cell-code" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a>cor_matrix_Rambaud_M <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Rambaud_M.rds"</span>))</span>
 <span id="cb85-2"><a href="#cb85-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(cor_matrix_Rambaud_M)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -5294,7 +5294,7 @@ Max
 <span id="cb107-61"><a href="#cb107-61" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, MODEL_COHORT, WT, CREAT, BURN, ICU, OBESE, BSA, AGE, SEX, HT, IR)</span>
 <span id="cb107-62"><a href="#cb107-62" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb107-63"><a href="#cb107-63" aria-hidden="true" tabindex="-1"></a><span class="co"># Export to csv</span></span>
-<span id="cb107-64"><a href="#cb107-64" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(COV, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/COV.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span>
+<span id="cb107-64"><a href="#cb107-64" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(COV, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/COV.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span>
 <span id="cb107-65"><a href="#cb107-65" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb107-66"><a href="#cb107-66" aria-hidden="true" tabindex="-1"></a><span class="co"># Check correlation (Pearson)</span></span>
 <span id="cb107-67"><a href="#cb107-67" aria-hidden="true" tabindex="-1"></a>cor_sim <span class="ot">&lt;-</span> <span class="fu">cor</span>(COV <span class="sc">%&gt;%</span> dplyr<span class="sc">::</span><span class="fu">select</span>(WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT), <span class="at">use =</span> <span class="st">"complete.obs"</span>)</span>

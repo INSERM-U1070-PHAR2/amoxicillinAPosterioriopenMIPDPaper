@@ -30,7 +30,7 @@ library(tableone)
 library(knitr)
 library(here)
 
-here::i_am("amoxicillinaposterioripaper/Data/Simulation_dose_change.qmd")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Data/Simulation_dose_change.qmd")
 ```
 
 The objective is to simulate concentrations and secondary PK parameters
@@ -124,7 +124,7 @@ The dose is halved for today (>= 120 h) to test extrapolability.
 
 ```{r import-covariates, warning=FALSE, message=FALSE}
 # Import or generate the file with the covariates (COV)
-COV <- read.csv(here("amoxicillinaposterioripaper/Data/COV.csv"), quote = "")
+COV <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/COV.csv"), quote = "")
 set.seed(1958)
 ```
 
@@ -325,10 +325,10 @@ results are merged and a MODEL column is added to identify the model
 used for the simulation of each concentration.
 
 ```{r simulations-2, warning=FALSE, message=FALSE}
-results_Carlier <- generate_model_regimen("amox_Carlier", here("amoxicillinaposterioripaper/Data/amox_Carlier"), "amox_Carlier_zero", regimens, sim_dur)
-results_Fournier <- generate_model_regimen("amox_Fournier", here("amoxicillinaposterioripaper/Data/amox_Fournier"), "amox_Fournier_zero", regimens, sim_dur)
-results_Mellon <- generate_model_regimen("amox_Mellon", here("amoxicillinaposterioripaper/Data/amox_Mellon"), "amox_Mellon_zero", regimens, sim_dur)
-results_Rambaud <- generate_model_regimen("amox_Rambaud", here("amoxicillinaposterioripaper/Data/amox_Rambaud"), "amox_Rambaud_zero", regimens, sim_dur)
+results_Carlier <- generate_model_regimen("amox_Carlier", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Carlier"), "amox_Carlier_zero", regimens, sim_dur)
+results_Fournier <- generate_model_regimen("amox_Fournier", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Fournier"), "amox_Fournier_zero", regimens, sim_dur)
+results_Mellon <- generate_model_regimen("amox_Mellon", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Mellon"), "amox_Mellon_zero", regimens, sim_dur)
+results_Rambaud <- generate_model_regimen("amox_Rambaud", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Rambaud"), "amox_Rambaud_zero", regimens, sim_dur)
 
 # Combine results from the simulation
 all_results_multiple_obs_raw <- bind_rows(
@@ -456,9 +456,9 @@ CMIN_train_compare <- CMIN_train %>% mutate(Dataset = "Train")
 CMIN_test_compare <- CMIN_test %>% mutate(Dataset = "Test")
 
 # Export to csv
-write.csv(CMIN_train, here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
-#write.csv(CMIN_test, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
-write.csv(CMIN_valid, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_train, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_TRAIN_inter_SMINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
+#write.csv(CMIN_test, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_TEST_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_valid, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_SMINN_dose_change.csv"), row.names = FALSE, quote = FALSE)
 
 AMOX_CMAX_dosing_interval_PopPK <- AMOX_CMAX_dosing_interval %>%
    filter(
@@ -479,27 +479,27 @@ CMAX_valid_PopPK <- AMOX_CMAX_dosing_interval_PopPK %>%
       ID %% 100 >= 57 & ID %% 100 <= 62 |
       ID %% 100 >= 82 & ID %% 100 <= 87)
   
-write.csv(CMAX_valid_PopPK, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMAX_valid_PopPK, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK_dose_change.csv"), row.names = FALSE, quote = FALSE)
 
 NN_train_dose_change <- CMIN_train %>%
   group_by(ID) %>%
   slice(1) %>%
   ungroup
 
-write.csv(NN_train_dose_change, here("amoxicillinaposterioripaper/Data/NN_train_dose_change.csv"), row.names = FALSE, quote = FALSE)
+write.csv(NN_train_dose_change, here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train_dose_change.csv"), row.names = FALSE, quote = FALSE)
 
 NN_valid_dose_change <- CMIN_valid %>%
   group_by(ID) %>%
   slice(1) %>%
   ungroup
 
-write.csv(NN_valid_dose_change, here("amoxicillinaposterioripaper/Data/NN_valid_dose_change.csv"), row.names = FALSE, quote = FALSE)
+write.csv(NN_valid_dose_change, here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_valid_dose_change.csv"), row.names = FALSE, quote = FALSE)
 ```
 
 Training datasets are created by replacing a different number of subjects in the original training data (2 - 0.1 %, 20 - 1 %, 200 - 10 %) with the dose halved for today.
 
 ```{r data-export, warning=FALSE, message=FALSE}
-AMOX_CMAX_TRAIN_inter_SMINN <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv"), quote = "") 
+AMOX_CMAX_TRAIN_inter_SMINN <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_TRAIN_inter_SMINN.csv"), quote = "") 
 
 selected_IDs_200 <- sample(
   unique(CMIN_train$ID),
@@ -549,7 +549,7 @@ AMOX_CMAX_TRAIN_inter_SMINN_1000 <- AMOX_CMAX_TRAIN_inter_SMINN %>%
 
 write.csv(AMOX_CMAX_TRAIN_inter_SMINN_1000, "SMINN_TRAIN_inter_dose_change_1000.csv", row.names = FALSE, quote = FALSE)
 
-NN_train <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train.csv"), quote = "") 
+NN_train <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train.csv"), quote = "") 
 
 selected_IDs_200_NN <- sample(
   unique(NN_train_dose_change$ID),

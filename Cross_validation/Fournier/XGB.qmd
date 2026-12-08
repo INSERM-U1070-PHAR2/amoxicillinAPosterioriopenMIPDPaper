@@ -62,12 +62,12 @@ library(ranger)
 ```
 
 ```{r data-preprocess, warning=FALSE, message=FALSE}
-here::i_am("amoxicillinaposterioripaper/Cross_validation/Fournier/XGB.qmd")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/XGB.qmd")
 
 # Import training and test data
-AMOX_CMIN_TRAIN <- read.csv(here("amoxicillinaposterioripaper/Data/NN_train.csv"), quote = "")
+AMOX_CMIN_TRAIN <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train.csv"), quote = "")
 
-AMOX_CMIN_TEST <- read.csv(here("amoxicillinaposterioripaper/Data/NN_valid.csv"), quote = "")
+AMOX_CMIN_TEST <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_valid.csv"), quote = "")
 
 # The interdose interval column has to be called II
 train <- AMOX_CMIN_TRAIN %>%
@@ -254,7 +254,7 @@ final_metrics_cmin <- bind_rows(final_metrics_cmin, lloq_metrics)
 ```
 
 ```{r para-dist-cmin-1, warning=FALSE, message=FALSE}
-param_distribution <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_1.csv"))
+param_distribution <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_1.csv"))
 # Add CMIN distribution to the distribution table
 XGB_CMIN_distribution <- test_XGB_cmin %>%
   rename(CMIN_XGBoost = XGBoost) %>%
@@ -361,7 +361,7 @@ param_distribution_XGBAUC <- param_distribution_XGBCMAX %>%
   left_join(XGB_AUC_distribution, by = "ID")
 
 # Export param_distribution table
-write.csv(param_distribution_XGBAUC, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_1.csv"), row.names = F, quote = F)
+write.csv(param_distribution_XGBAUC, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_1.csv"), row.names = F, quote = F)
 
 obs1 <- bind_rows(final_metrics_cmin, final_metrics_cmax, final_metrics_auc) %>%
   mutate(Method = "XGBoost", Obs = 1)
@@ -412,7 +412,7 @@ final_metrics_cmin_2 <- bind_rows(final_metrics_cmin_2, lloq_metrics_2)
 ```
 
 ```{r para-dist-cmin-2, warning=FALSE, message=FALSE}
-param_distribution_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_2.csv"))
+param_distribution_2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_2.csv"))
 # Add CMIN distribution to the distribution table
 XGB_CMIN_distribution_2 <- test_XGB_cmin_2 %>%
   rename(CMIN_XGBoost = XGBoost) %>%
@@ -519,7 +519,7 @@ param_distribution_XGBAUC_2 <- param_distribution_XGBCMAX_2 %>%
   left_join(XGB_AUC_distribution_2, by = "ID")
 
 # Export param_distribution table
-write.csv(param_distribution_XGBAUC_2, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_2.csv"), row.names = F, quote = F)
+write.csv(param_distribution_XGBAUC_2, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_2.csv"), row.names = F, quote = F)
 ```
 
 ## 3 observations
@@ -568,7 +568,7 @@ final_metrics_cmin_3 <- bind_rows(final_metrics_cmin_3, lloq_metrics_3)
 ```
 
 ```{r para-dist-cmin-3, warning=FALSE, message=FALSE}
-param_distribution_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_3.csv"))
+param_distribution_3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_3.csv"))
 # Add CMIN distribution to the distribution table
 XGB_CMIN_distribution_3 <- test_XGB_cmin_3 %>%
   rename(CMIN_XGBoost = XGBoost) %>%
@@ -673,7 +673,7 @@ param_distribution_XGBAUC_3 <- param_distribution_XGBCMAX_3 %>%
   left_join(XGB_AUC_distribution_3, by = "ID")
 
 # Export param_distribution table
-write.csv(param_distribution_XGBAUC_3, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_3.csv"), row.names = F, quote = F)
+write.csv(param_distribution_XGBAUC_3, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_3.csv"), row.names = F, quote = F)
 ```
 
 ## 10 observations
@@ -722,7 +722,7 @@ final_metrics_cmin_10 <- bind_rows(final_metrics_cmin_10, lloq_metrics_10)
 ```
 
 ```{r para-dist-cmin-10, warning=FALSE, message=FALSE}
-param_distribution_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_10.csv"))
+param_distribution_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_10.csv"))
 # Add CMIN distribution to the distribution table
 XGB_CMIN_distribution_10 <- test_XGB_cmin_10 %>%
   rename(CMIN_XGBoost = XGBoost) %>%
@@ -827,13 +827,13 @@ param_distribution_XGBAUC_10 <- param_distribution_XGBCMAX_10 %>%
   left_join(XGB_AUC_distribution_10, by = "ID")
 
 # Export param_distribution table
-write.csv(param_distribution_XGBAUC_10, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_10.csv"), row.names = F, quote = F)
+write.csv(param_distribution_XGBAUC_10, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_10.csv"), row.names = F, quote = F)
 ```
 
 
 ```{r results-table, warning=FALSE, message=FALSE}
 # Bind together all the results and export them
-Multiple_observations_raw <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/Multiple_observations.csv"))
+Multiple_observations_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/Multiple_observations.csv"))
 
 final_res <- bind_rows(obs1, obs2, obs3, obs10) %>%
   dplyr::select(Parameter, value, Method, Obs)

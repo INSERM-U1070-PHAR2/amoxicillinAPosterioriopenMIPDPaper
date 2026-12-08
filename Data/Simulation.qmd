@@ -30,7 +30,7 @@ library(tableone)
 library(knitr)
 library(here)
 
-here::i_am("amoxicillinaposterioripaper/Data/Simulation.qmd")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Data/Simulation.qmd")
 ```
 
 The objective is to simulate concentrations and secondary PK parameters
@@ -122,7 +122,7 @@ $$
 
 ```{r import-covariates, warning=FALSE, message=FALSE}
 # Import or generate the file with the covariates (COV)
-COV_raw <- read.csv(here("amoxicillinaposterioripaper/Data/COV.csv"), quote = "")
+COV_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/COV.csv"), quote = "")
 set.seed(1958)
 ```
 
@@ -342,10 +342,10 @@ results are merged and a MODEL column is added to identify the model
 used for the simulation of each concentration.
 
 ```{r simulations-2, warning=FALSE, message=FALSE}
-results_Carlier <- generate_model_regimen("amox_Carlier", here("amoxicillinaposterioripaper/Data/amox_Carlier"), "amox_Carlier_zero", regimens, sim_dur)
-results_Fournier <- generate_model_regimen("amox_Fournier", here("amoxicillinaposterioripaper/Data/amox_Fournier"), "amox_Fournier_zero", regimens, sim_dur)
-results_Mellon <- generate_model_regimen("amox_Mellon", here("amoxicillinaposterioripaper/Data/amox_Mellon"), "amox_Mellon_zero", regimens, sim_dur)
-results_Rambaud <- generate_model_regimen("amox_Rambaud", here("amoxicillinaposterioripaper/Data/amox_Rambaud"), "amox_Rambaud_zero", regimens, sim_dur)
+results_Carlier <- generate_model_regimen("amox_Carlier", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Carlier"), "amox_Carlier_zero", regimens, sim_dur)
+results_Fournier <- generate_model_regimen("amox_Fournier", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Fournier"), "amox_Fournier_zero", regimens, sim_dur)
+results_Mellon <- generate_model_regimen("amox_Mellon", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Mellon"), "amox_Mellon_zero", regimens, sim_dur)
+results_Rambaud <- generate_model_regimen("amox_Rambaud", here("amoxicillinAPosterioriopenMIPDPaper/Data/amox_Rambaud"), "amox_Rambaud_zero", regimens, sim_dur)
 
 # Combine results from the simulation
 all_results_multiple_obs_raw <- bind_rows(
@@ -496,9 +496,9 @@ CMIN_train_compare <- CMIN_train %>% mutate(Dataset = "Train")
 CMIN_test_compare <- CMIN_test %>% mutate(Dataset = "Test")
 
 # Export to csv
-write.csv(CMIN_train, here("amoxicillinaposterioripaper/Data/AMOX_TRAIN_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
-write.csv(CMIN_test, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
-write.csv(CMIN_valid, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_train, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_TRAIN_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_test, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_TEST_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMIN_valid, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_SMINN.csv"), row.names = FALSE, quote = FALSE)
 
 AMOX_CMAX_dosing_interval_PopPK <- AMOX_CMAX_dosing_interval %>%
    filter(
@@ -519,7 +519,7 @@ CMAX_valid_PopPK <- AMOX_CMAX_dosing_interval_PopPK %>%
       ID %% 100 >= 57 & ID %% 100 <= 62 |
       ID %% 100 >= 82 & ID %% 100 <= 87)
   
-write.csv(CMAX_valid_PopPK, here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMAX_valid_PopPK, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK.csv"), row.names = FALSE, quote = FALSE)
 
 CMAX_test_PopPK <- AMOX_CMAX_dosing_interval_PopPK %>%
   dplyr::filter(
@@ -528,28 +528,28 @@ CMAX_test_PopPK <- AMOX_CMAX_dosing_interval_PopPK %>%
       ID %% 100 >= 51 & ID %% 100 <= 56 |
       ID %% 100 >= 76 & ID %% 100 <= 81)
   
-write.csv(CMAX_test_PopPK, here("amoxicillinaposterioripaper/Data/AMOX_TEST_inter_PopPK.csv"), row.names = FALSE, quote = FALSE)
+write.csv(CMAX_test_PopPK, here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_TEST_inter_PopPK.csv"), row.names = FALSE, quote = FALSE)
 
 NN_train <- CMIN_train %>%
   group_by(ID) %>%
   slice(1) %>%
   ungroup
 
-write.csv(NN_train, here("amoxicillinaposterioripaper/Data/NN_train.csv"), row.names = FALSE, quote = FALSE)
+write.csv(NN_train, here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_train.csv"), row.names = FALSE, quote = FALSE)
 
 NN_valid <- CMIN_valid %>%
   group_by(ID) %>%
   slice(1) %>%
   ungroup
 
-write.csv(NN_valid, here("amoxicillinaposterioripaper/Data/NN_valid.csv"), row.names = FALSE, quote = FALSE)
+write.csv(NN_valid, here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_valid.csv"), row.names = FALSE, quote = FALSE)
 
 NN_test <- CMIN_test %>%
   group_by(ID) %>%
   slice(1) %>%
   ungroup
 
-write.csv(NN_test, here("amoxicillinaposterioripaper/Data/NN_test.csv"), row.names = FALSE, quote = FALSE)
+write.csv(NN_test, here("amoxicillinAPosterioriopenMIPDPaper/Data/NN_test.csv"), row.names = FALSE, quote = FALSE)
 ```
 
 

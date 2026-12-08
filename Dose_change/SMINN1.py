@@ -21,8 +21,8 @@ torch.manual_seed(seed)
 DEVICE = torch.device("cpu")
 
 ROOT = Path(__file__).resolve().parents[2]
-TRAIN =(ROOT / "amoxicillinaposterioripaper/Data/SMINN_TRAIN_inter_dose_change_20.csv")
-TEST  = (ROOT / "amoxicillinaposterioripaper/Data/AMOX_VALID_inter_SMINN_dose_change.csv")
+TRAIN =(ROOT / "amoxicillinAPosterioriopenMIPDPaper/Data/SMINN_TRAIN_inter_dose_change_20.csv")
+TEST  = (ROOT / "amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_SMINN_dose_change.csv")
 
 SEQ_LEN = 96 # number of samples in today's time-concentration curve
 DT = 0.25  # sampling interval (hours)

@@ -99,8 +99,8 @@ keras_reg = KerasRegressor(
 
 ROOT = Path(__file__).resolve().parents[2]
 
-train = pd.read_csv(ROOT / "amoxicillinaposterioripaper/Data/NN_train.csv")
-test = pd.read_csv(ROOT / "amoxicillinaposterioripaper/Data/NN_valid.csv")
+train = pd.read_csv(ROOT / "amoxicillinAPosterioriopenMIPDPaper/Data/NN_train.csv")
+test = pd.read_csv(ROOT / "amoxicillinAPosterioriopenMIPDPaper/Data/NN_valid.csv")
 
 predictors = ["CREAT", "WT", "SEX", "AGE", "OBESE", "ICU", "BURN",
               "DOSE_ADM", "INF", "DUR", 

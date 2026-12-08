@@ -7,10 +7,10 @@ library(tidyverse)
 library(here)
 
 
-here::i_am("amoxicillinaposterioripaper/Figures/Graphiques.R")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Figures/Graphiques.R")
 
 # Multiple observations
-Multiple_observations_raw <- read.csv(here("amoxicillinaposterioripaper/MIPD/Multiple_observations.csv"))
+Multiple_observations_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/MIPD/Multiple_observations.csv"))
 
 Multiple_observations_raw <- Multiple_observations_raw %>%
   group_by(Method, Obs) %>%
@@ -74,9 +74,9 @@ mult_obs <- ggplot(
 
 mult_obs
 
-ggsave(here("amoxicillinaposterioripaper/Figures/Multiple_observations.jpg"), plot = mult_obs, width = 8, height = 10, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Multiple_observations.jpg"), plot = mult_obs, width = 8, height = 10, units = "in", dpi = 600)
 
-Multiple_observations_raw <- read.csv(here("amoxicillinaposterioripaper/MIPD/Multiple_observations.csv"))
+Multiple_observations_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/MIPD/Multiple_observations.csv"))
 
 Multiple_observations_raw <- Multiple_observations_raw %>%
   group_by(Method, Obs) %>%
@@ -139,10 +139,10 @@ mult_obs_single <- ggplot(
 
 mult_obs_single
 
-ggsave(here("amoxicillinaposterioripaper/Figures/Multiple_observations_single_model.jpg"), plot = mult_obs_single, width = 8, height = 10, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Multiple_observations_single_model.jpg"), plot = mult_obs_single, width = 8, height = 10, units = "in", dpi = 600)
 
 
-Multiple_observations_raw <- read.csv(here("amoxicillinaposterioripaper/MIPD/Multiple_observations.csv"))
+Multiple_observations_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/MIPD/Multiple_observations.csv"))
 
 Multiple_observations_raw <- Multiple_observations_raw %>%
   group_by(Method, Obs) %>%
@@ -206,7 +206,7 @@ mult_obs <- ggplot(
 
 mult_obs
 
-ggsave(here("amoxicillinaposterioripaper/Figures/Multiple_observations_single_model_1obs.jpg"), plot = mult_obs, width = 8, height = 10, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/Multiple_observations_single_model_1obs.jpg"), plot = mult_obs, width = 8, height = 10, units = "in", dpi = 600)
 
 
 # LLOQ
@@ -254,11 +254,11 @@ lloq <- ggplot(
 
 lloq
 
-ggsave(here("amoxicillinaposterioripaper/Figures/LLOQ.jpg"), plot = lloq, width = 8, height = 5, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/LLOQ.jpg"), plot = lloq, width = 8, height = 5, units = "in", dpi = 600)
 
 
 
-typical_subjects <- read.csv(here("amoxicillinaposterioripaper/MIPD/typical_subjects.csv"))
+typical_subjects <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/MIPD/typical_subjects.csv"))
 
 colours_typical <- c("Carlier" = "blue", "Fournier" = "cyan3", "Mellon" = "violet", "Rambaud" = "#619cff","Averaging" = "darkmagenta", "SMINN" = "#A91A27",  "LSTM"  = "darkorange4", "NN_ODE" = "#f37735", "True" = "chartreuse2" )
 
@@ -295,7 +295,7 @@ typical <- ggplot(
 
 typical
 
-ggsave(here("amoxicillinaposterioripaper/Figures/typical_subjects_single.jpg"), plot = typical, width = 10, height = 8, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/typical_subjects_single.jpg"), plot = typical, width = 10, height = 8, units = "in", dpi = 600)
 
 
 
@@ -325,5 +325,5 @@ typical_av <- ggplot(
 
 typical_av
 
-ggsave(here("amoxicillinaposterioripaper/Figures/typical_subjects.jpg"), plot = typical_av, width = 10, height = 8, units = "in", dpi = 600)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Figures/typical_subjects.jpg"), plot = typical_av, width = 10, height = 8, units = "in", dpi = 600)
 

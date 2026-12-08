@@ -30,7 +30,7 @@ library(furrr)
 library(yardstick)
 library(purgeR)
 
-here::i_am("amoxicillinaposterioripaper/Cross_validation/Fournier/Model_averaging.qmd")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/Model_averaging.qmd")
 
 set.seed(1991)
 ```
@@ -116,12 +116,12 @@ fit_a_posteriori <- function(model_name, qmod, COV_table, dosing_table, eta_list
 ```
 
 ```{r averaging-run-sim, warning=FALSE, message=FALSE}
-amox_Carlier  <- mread(here("amoxicillinaposterioripaper/MIPD/amox_Carlier_post"))
-amox_Mellon   <- mread(here("amoxicillinaposterioripaper/MIPD/amox_Mellon_post"))
-amox_Rambaud  <- mread(here("amoxicillinaposterioripaper/MIPD/amox_Rambaud_post"))
+amox_Carlier  <- mread(here("amoxicillinAPosterioriopenMIPDPaper/MIPD/amox_Carlier_post"))
+amox_Mellon   <- mread(here("amoxicillinAPosterioriopenMIPDPaper/MIPD/amox_Mellon_post"))
+amox_Rambaud  <- mread(here("amoxicillinAPosterioriopenMIPDPaper/MIPD/amox_Rambaud_post"))
 
 # Load the table with the dosing regimens
-dosing_table <- read_csv2(here("amoxicillinaposterioripaper/Data/dosing_regimen_table_amox.csv")) %>%
+dosing_table <- read_csv2(here("amoxicillinAPosterioriopenMIPDPaper/Data/dosing_regimen_table_amox.csv")) %>%
   mutate(
     tinf = as.numeric(tinf),
     amt = as.numeric(amt),
@@ -130,7 +130,7 @@ dosing_table <- read_csv2(here("amoxicillinaposterioripaper/Data/dosing_regimen_
     cmt  = as.numeric(cmt)
   )
 
-AMOX_CMIN_TEST_raw <- read.csv(here("amoxicillinaposterioripaper/Data/AMOX_VALID_inter_PopPK.csv"))
+AMOX_CMIN_TEST_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/AMOX_VALID_inter_PopPK.csv"))
 
 AMOX_CMIN_TEST <- AMOX_CMIN_TEST_raw %>%
   filter(ID < 10000) %>% # Remove typical subjects only used for a graph
@@ -562,7 +562,7 @@ param_table <- all_results %>%
   dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
   distinct()
 
-write.csv(param_table, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_3.csv"), quote = F, row.names = F)
+write.csv(param_table, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_3.csv"), quote = F, row.names = F)
 
 ```
 
@@ -771,7 +771,7 @@ param_table_2 <- all_results_2 %>%
   dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
   distinct()
 
-write.csv(param_table_2, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_2.csv"), quote = F, row.names = F)
+write.csv(param_table_2, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_2.csv"), quote = F, row.names = F)
 
 ```
 
@@ -982,7 +982,7 @@ param_table_1 <- all_results_1 %>%
   dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier,CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
   distinct()
 
-write.csv(param_table_1, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_1.csv"), quote = F, row.names = F)
+write.csv(param_table_1, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_1.csv"), quote = F, row.names = F)
 
 ```
 
@@ -1161,7 +1161,7 @@ rambaud_10obs <-results_rambaud_10$metrics_overall %>%
 
 ```{r results-table, warning=FALSE, message=FALSE}
 # Bind together all the results and export them
-Multiple_observations_raw <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/Multiple_observations.csv"))
+Multiple_observations_raw <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/Multiple_observations.csv"))
 
 final_res <- bind_rows(averaging_3obs, carlier_3obs, mellon_3obs, rambaud_3obs, averaging_2obs, carlier_2obs, mellon_2obs, rambaud_2obs, averaging_10obs, carlier_10obs, mellon_10obs, rambaud_10obs, averaging_1obs, carlier_1obs, mellon_1obs, rambaud_1obs)
 
@@ -1178,7 +1178,7 @@ Multiple_observations <- Multiple_observations_raw %>%
   filter(!Method %in% c("Averaging", "Carlier", "Mellon", "Rambaud")) %>%
   bind_rows(final_res_fin)
 
-write.csv(Multiple_observations, here("amoxicillinaposterioripaper/Cross_validation/Fournier/Multiple_observations.csv"), quote = F, row.names = F)
+write.csv(Multiple_observations, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/Multiple_observations.csv"), quote = F, row.names = F)
 ```
 
 
@@ -1218,7 +1218,7 @@ param_table_10 <- all_results_10 %>%
   dplyr::select(ID, CRCL_cat, MODEL_COHORT, CL_Carlier, Vc_Carlier, CL_Mellon, Vc_Mellon, CL_Rambaud, Vc_Rambaud, Q_Carlier, Vp_Carlier, Q_Mellon, Vp_Mellon, Q_Rambaud, Vp_Rambaud, CMIN_Averaging, Cmax_Averaging, AUC_Averaging, AUC_Carlier, Cmax_Carlier, AUC_Mellon, Cmax_Mellon, AUC_Rambaud, Cmax_Rambaud, CMIN_Rambaud, CMIN_Mellon, CMIN_Carlier, CL_Averaging, Vc_Averaging, Q_Averaging, Vp_Averaging) %>%
   distinct()
 
-write.csv(param_table_10, here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_10.csv"), quote = F, row.names = F)
+write.csv(param_table_10, here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_10.csv"), quote = F, row.names = F)
 
 ```
 

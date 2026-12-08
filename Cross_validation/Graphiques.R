@@ -8,48 +8,48 @@ library(here)
 library(stringr)
 
 
-here::i_am("amoxicillinaposterioripaper/Cross_validation/Graphiques.R")
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Graphiques.R")
 
-carlier_1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_1.csv")) %>%
+carlier_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Carlier/param_distribution_1.csv")) %>%
    dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-fournier_1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_1.csv")) %>%
+fournier_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_1.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-mellon_1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_1.csv")) %>%
+mellon_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Mellon/param_distribution_1.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-rambaud_1 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_1.csv")) %>%
+rambaud_1 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_1.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
 
 param_distribution_all <- rbind(carlier_1, fournier_1, mellon_1, rambaud_1)
 
-carlier_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_2.csv")) %>%
+carlier_2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Carlier/param_distribution_2.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-fournier_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_2.csv")) %>%
+fournier_2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_2.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-mellon_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_2.csv")) %>%
+mellon_2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Mellon/param_distribution_2.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-rambaud_2 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_2.csv")) %>%
+rambaud_2 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_2.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
 
 param_distribution_all_2 <- rbind(carlier_2, fournier_2, mellon_2, rambaud_2)
 
-carlier_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_3.csv")) %>%
+carlier_3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Carlier/param_distribution_3.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-fournier_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_3.csv")) %>%
+fournier_3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_3.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-mellon_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_3.csv")) %>%
+mellon_3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Mellon/param_distribution_3.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-rambaud_3 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_3.csv")) %>%
+rambaud_3 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_3.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
 
 param_distribution_all_3 <- rbind(carlier_3, fournier_3, mellon_3, rambaud_3)
 
-carlier_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Carlier/param_distribution_10.csv")) %>%
+carlier_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Carlier/param_distribution_10.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-fournier_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Fournier/param_distribution_10.csv")) %>%
+fournier_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Fournier/param_distribution_10.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-mellon_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Mellon/param_distribution_10.csv")) %>%
+mellon_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Mellon/param_distribution_10.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
-rambaud_10 <- read.csv(here("amoxicillinaposterioripaper/Cross_validation/Rambaud/param_distribution_10.csv")) %>%
+rambaud_10 <- read.csv(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Rambaud/param_distribution_10.csv")) %>%
   dplyr::select(-matches("Carlier|Fournier|Mellon|Rambaud"))
 
 param_distribution_all_10 <- rbind(carlier_10, fournier_10, mellon_10, rambaud_10)
@@ -185,4 +185,4 @@ combined_boxplot <- ggplot(combined_data,
 combined_boxplot
 
 
-ggsave(here("amoxicillinaposterioripaper/Cross_validation/Boxplot_MdAPE.jpg"), plot = combined_boxplot, width = 9, height = 7, units = "in", dpi = 900)
+ggsave(here("amoxicillinAPosterioriopenMIPDPaper/Cross_validation/Boxplot_MdAPE.jpg"), plot = combined_boxplot, width = 9, height = 7, units = "in", dpi = 900)

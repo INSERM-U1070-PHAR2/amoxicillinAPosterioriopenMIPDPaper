@@ -346,12 +346,12 @@ window.Quarto = {
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/XGB.qmd"</span>)</span>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/XGB.qmd"</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Import training and test data</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>AMOX_CMIN_TRAIN <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/NN_train.csv"</span>), <span class="at">quote =</span> <span class="st">""</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>AMOX_CMIN_TRAIN <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/NN_train.csv"</span>), <span class="at">quote =</span> <span class="st">""</span>)</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>AMOX_CMIN_TEST <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/Data/NN_valid.csv"</span>), <span class="at">quote =</span> <span class="st">""</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>AMOX_CMIN_TEST <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/Data/NN_valid.csv"</span>), <span class="at">quote =</span> <span class="st">""</span>)</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># The interdose interval column has to be called II</span></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> AMOX_CMIN_TRAIN <span class="sc">%&gt;%</span></span>
@@ -590,7 +590,7 @@ Computational engine: xgboost </code></pre>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>param_distribution <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_1.csv"</span>))</span>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>param_distribution <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_1.csv"</span>))</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Add CMIN distribution to the distribution table</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>XGB_CMIN_distribution <span class="ot">&lt;-</span> test_XGB_cmin <span class="sc">%&gt;%</span></span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">CMIN_XGBoost =</span> XGBoost) <span class="sc">%&gt;%</span></span>
@@ -809,7 +809,7 @@ Computational engine: xgboost </code></pre>
 <span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(XGB_AUC_distribution, <span class="at">by =</span> <span class="st">"ID"</span>)</span>
 <span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Export param_distribution table</span></span>
-<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_1.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_1.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span>
 <span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>obs1 <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(final_metrics_cmin, final_metrics_cmax, final_metrics_auc) <span class="sc">%&gt;%</span></span>
 <span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Method =</span> <span class="st">"XGBoost"</span>, <span class="at">Obs =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -913,7 +913,7 @@ Computational engine: xgboost </code></pre>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>param_distribution_2 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_2.csv"</span>))</span>
+<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>param_distribution_2 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_2.csv"</span>))</span>
 <span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Add CMIN distribution to the distribution table</span></span>
 <span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>XGB_CMIN_distribution_2 <span class="ot">&lt;-</span> test_XGB_cmin_2 <span class="sc">%&gt;%</span></span>
 <span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">CMIN_XGBoost =</span> XGBoost) <span class="sc">%&gt;%</span></span>
@@ -1133,7 +1133,7 @@ Computational engine: xgboost </code></pre>
 <span id="cb63-8"><a href="#cb63-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(XGB_AUC_distribution_2, <span class="at">by =</span> <span class="st">"ID"</span>)</span>
 <span id="cb63-9"><a href="#cb63-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb63-10"><a href="#cb63-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Export param_distribution table</span></span>
-<span id="cb63-11"><a href="#cb63-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC_2, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_2.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb63-11"><a href="#cb63-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC_2, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_2.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 </section>
@@ -1234,7 +1234,7 @@ Computational engine: xgboost </code></pre>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>param_distribution_3 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_3.csv"</span>))</span>
+<div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>param_distribution_3 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_3.csv"</span>))</span>
 <span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Add CMIN distribution to the distribution table</span></span>
 <span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a>XGB_CMIN_distribution_3 <span class="ot">&lt;-</span> test_XGB_cmin_3 <span class="sc">%&gt;%</span></span>
 <span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">CMIN_XGBoost =</span> XGBoost) <span class="sc">%&gt;%</span></span>
@@ -1453,7 +1453,7 @@ Computational engine: xgboost </code></pre>
 <span id="cb93-8"><a href="#cb93-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(XGB_AUC_distribution_3, <span class="at">by =</span> <span class="st">"ID"</span>)</span>
 <span id="cb93-9"><a href="#cb93-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb93-10"><a href="#cb93-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Export param_distribution table</span></span>
-<span id="cb93-11"><a href="#cb93-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC_3, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_3.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb93-11"><a href="#cb93-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC_3, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_3.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 </section>
@@ -1554,7 +1554,7 @@ Computational engine: xgboost </code></pre>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb102"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a>param_distribution_10 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_10.csv"</span>))</span>
+<div class="sourceCode cell-code" id="cb102"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a>param_distribution_10 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_10.csv"</span>))</span>
 <span id="cb102-2"><a href="#cb102-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Add CMIN distribution to the distribution table</span></span>
 <span id="cb102-3"><a href="#cb102-3" aria-hidden="true" tabindex="-1"></a>XGB_CMIN_distribution_10 <span class="ot">&lt;-</span> test_XGB_cmin_10 <span class="sc">%&gt;%</span></span>
 <span id="cb102-4"><a href="#cb102-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">CMIN_XGBoost =</span> XGBoost) <span class="sc">%&gt;%</span></span>
@@ -1773,14 +1773,14 @@ Computational engine: xgboost </code></pre>
 <span id="cb123-8"><a href="#cb123-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(XGB_AUC_distribution_10, <span class="at">by =</span> <span class="st">"ID"</span>)</span>
 <span id="cb123-9"><a href="#cb123-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb123-10"><a href="#cb123-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Export param_distribution table</span></span>
-<span id="cb123-11"><a href="#cb123-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC_10, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/param_distribution_10.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb123-11"><a href="#cb123-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(param_distribution_XGBAUC_10, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/param_distribution_10.csv"</span>), <span class="at">row.names =</span> F, <span class="at">quote =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
 <div class="sourceCode cell-code" id="cb124"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb124-1"><a href="#cb124-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Bind together all the results and export them</span></span>
-<span id="cb124-2"><a href="#cb124-2" aria-hidden="true" tabindex="-1"></a>Multiple_observations_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/Multiple_observations.csv"</span>))</span>
+<span id="cb124-2"><a href="#cb124-2" aria-hidden="true" tabindex="-1"></a>Multiple_observations_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/Multiple_observations.csv"</span>))</span>
 <span id="cb124-3"><a href="#cb124-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb124-4"><a href="#cb124-4" aria-hidden="true" tabindex="-1"></a>final_res <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(obs1, obs2, obs3, obs10) <span class="sc">%&gt;%</span></span>
 <span id="cb124-5"><a href="#cb124-5" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(Parameter, value, Method, Obs)</span>
@@ -1789,7 +1789,7 @@ Computational engine: xgboost </code></pre>
 <span id="cb124-8"><a href="#cb124-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>Method <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"XGBoost"</span>)) <span class="sc">%&gt;%</span></span>
 <span id="cb124-9"><a href="#cb124-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_rows</span>(final_res)</span>
 <span id="cb124-10"><a href="#cb124-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb124-11"><a href="#cb124-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(Multiple_observations, <span class="fu">here</span>(<span class="st">"amoxicillinaposterioripaper/MIPD/Multiple_observations.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb124-11"><a href="#cb124-11" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(Multiple_observations, <span class="fu">here</span>(<span class="st">"amoxicillinAPosterioriopenMIPDPaper/MIPD/Multiple_observations.csv"</span>), <span class="at">quote =</span> F, <span class="at">row.names =</span> F)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 

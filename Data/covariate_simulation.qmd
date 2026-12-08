@@ -43,8 +43,8 @@ n_patient <- 1000
 
 ```{r all-papers-cov-data, warning=FALSE, message=FALSE}
 #| message: false
-here::i_am("amoxicillinaposterioripaper/Data/covariate_simulation.qmd")
-cov_data <- read_csv(here("amoxicillinaposterioripaper/Data/cov_distrib_from_papers.csv"))
+here::i_am("amoxicillinAPosterioriopenMIPDPaper/Data/covariate_simulation.qmd")
+cov_data <- read_csv(here("amoxicillinAPosterioriopenMIPDPaper/Data/cov_distrib_from_papers.csv"))
 ```
 
 For each included paper we want to simulate `r n_patient` patients. We
@@ -112,11 +112,11 @@ cov_data_carlier |>
 ```
 
 ```{r carlier-cor-matrix, warning=FALSE, message=FALSE}
-cor_matrix_Carlier_F <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Carlier_F.rds"))
+cor_matrix_Carlier_F <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Carlier_F.rds"))
 print(cor_matrix_Carlier_F)
 ggcorrplot(cor_matrix_Carlier_F, lab = TRUE, title = "Sex: female")
 
-cor_matrix_Carlier_M <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Carlier_M.rds"))
+cor_matrix_Carlier_M <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Carlier_M.rds"))
 print(cor_matrix_Carlier_M)
 ggcorrplot(cor_matrix_Carlier_M, lab = TRUE, title = "Sex: male")
 ```
@@ -797,11 +797,11 @@ cov_data_fournier |>
 ```
 
 ```{r Fournier-cor-matrix, warning=FALSE, message=FALSE}
-cor_matrix_Fournier_F <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Fournier_F.rds"))
+cor_matrix_Fournier_F <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Fournier_F.rds"))
 print(cor_matrix_Fournier_F)
 ggcorrplot(cor_matrix_Fournier_F, lab = TRUE, title = "Sex: female")
 
-cor_matrix_Fournier_M <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Fournier_M.rds"))
+cor_matrix_Fournier_M <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Fournier_M.rds"))
 print(cor_matrix_Fournier_M)
 ggcorrplot(cor_matrix_Fournier_M, lab = TRUE, title = "Sex: male")
 ```
@@ -1037,11 +1037,11 @@ cov_data_mellon |>
 ```
 
 ```{r Mellon-cor-matrix, warning=FALSE, message=FALSE}
-cor_matrix_Mellon_F <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Mellon_F.rds"))
+cor_matrix_Mellon_F <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Mellon_F.rds"))
 print(cor_matrix_Mellon_F)
 ggcorrplot(cor_matrix_Mellon_F, lab = TRUE, title = "Sex: female")
 
-cor_matrix_Mellon_M <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Mellon_M.rds"))
+cor_matrix_Mellon_M <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Mellon_M.rds"))
 print(cor_matrix_Mellon_M)
 ggcorrplot(cor_matrix_Mellon_M, lab = TRUE, title = "Sex: male")
 ```
@@ -1337,11 +1337,11 @@ cov_data_rambaud |>
 ```
 
 ```{r Rambaud-cor-matrix, warning=FALSE, message=FALSE}
-cor_matrix_Rambaud_F <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Rambaud_F.rds"))
+cor_matrix_Rambaud_F <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Rambaud_F.rds"))
 print(cor_matrix_Rambaud_F)
 ggcorrplot(cor_matrix_Rambaud_F, lab = TRUE, title = "Sex: female")
 
-cor_matrix_Rambaud_M <- readRDS(here("amoxicillinaposterioripaper/Data/cor_matrix_Rambaud_M.rds"))
+cor_matrix_Rambaud_M <- readRDS(here("amoxicillinAPosterioriopenMIPDPaper/Data/cor_matrix_Rambaud_M.rds"))
 print(cor_matrix_Rambaud_M)
 ggcorrplot(cor_matrix_Rambaud_M, lab = TRUE, title = "Sex: male")
 ```
@@ -1665,7 +1665,7 @@ COV <- COV %>%
   dplyr::select(ID, MODEL_COHORT, WT, CREAT, BURN, ICU, OBESE, BSA, AGE, SEX, HT, IR)
 
 # Export to csv
-write.csv(COV, here("amoxicillinaposterioripaper/Data/COV.csv"), quote = F, row.names = F)
+write.csv(COV, here("amoxicillinAPosterioriopenMIPDPaper/Data/COV.csv"), quote = F, row.names = F)
 
 # Check correlation (Pearson)
 cor_sim <- cor(COV %>% dplyr::select(WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT), use = "complete.obs")
