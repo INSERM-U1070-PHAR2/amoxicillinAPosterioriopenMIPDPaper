@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.33">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>simulation</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="Simulation_files/libs/clipboard/clipboard.min.js"></script>
+<script src="Simulation_files/libs/quarto-html/quarto.js"></script>
+<script src="Simulation_files/libs/quarto-html/popper.min.js"></script>
+<script src="Simulation_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="Simulation_files/libs/quarto-html/anchor.min.js"></script>
+<link href="Simulation_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="Simulation_files/libs/quarto-html/quarto-syntax-highlighting-07ba0ad10f5680c660e360ac31d2f3b6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="Simulation_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="Simulation_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="Simulation_files/libs/bootstrap/bootstrap-b8d30c7eeda119d43de224048e70de8f.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="fullcontent">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"></header>
+
+
+
+
+<section id="simulation-of-concentrations-and-secondary-pk-parameters" class="level1">
+<h1>Simulation of concentrations and secondary PK parameters</h1>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"stp-brioche-R-package/openMIPD_0.0.6.tar.gz"</span>, <span class="at">repos =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">"source"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(openMIPD)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mrgsolve)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mapbayr)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(MESS)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(patchwork) <span class="co"># To put different plots on the same grid</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tableone)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"Amoxicillin/a_posteriori/Data/Simulation.qmd"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>The objective is to simulate concentrations and secondary PK parameters (Cmax, Cmin &amp; AUC) using the 4 validated PopPK models for amoxicillin. The 4 papers are:</p>
+<ul>
+<li><p><span class="citation" data-cites="Carlier2013-bq">Carlier et al. (<a href="#ref-Carlier2013-bq" role="doc-biblioref">2013</a>)</span></p></li>
+<li><p><span class="citation" data-cites="fournier2018">Fournier et al. (<a href="#ref-fournier2018" role="doc-biblioref">2018</a>)</span></p></li>
+<li><p><span class="citation" data-cites="mellon2020">Mellon et al. (<a href="#ref-mellon2020" role="doc-biblioref">2020</a>)</span></p></li>
+<li><p><span class="citation" data-cites="rambaud2020">Rambaud et al. (<a href="#ref-rambaud2020" role="doc-biblioref">2020</a>)</span></p></li>
+</ul>
+<p>The original Rambaud model was non-parametric which was approximated using a parametric model (details in “quarto/Rambaud_validation.html”).</p>
+<p>The only route of administration is intravenous infusion.</p>
+<p>There are 8 different dosing schemes. For each model cohort the corresponding dosing scheme is used for simulation that was in the original article. For patients with renal failure (CRCL &lt; 30 mL/min), a different dosing shceme is applied if it is explicited in the articles (i. e. Carlier, Fournier).</p>
+<p>Concentrations are simulated every 0.15 hours a 24-hour period (120-144 h).</p>
+<p>A standardized residual error model is used for the four models. A combined error model is calculated to account for analytical uncertainties and for background noise. The magnitude of the error is calculated based on the 95 % confidence intervals of 0.5 +/- 15 % (0.5 mg/L is the median and mode of the original additive errors) and 270 +/- 10 % (270 mg/L is the maximal simulated individual concentration).</p>
+<p>LLOQ: <span class="math display">\[
+\text{LLOQ} = 0.5 \Rightarrow \text{CI} = [0.425, 0.575]
+\]</span></p>
+<p><span class="math display">\[
+0.075 = 1.96 \cdot \text{sd}
+\]</span></p>
+<p><span class="math display">\[
+\text{sd}^2 = 0.0014642
+\]</span></p>
+<p><span class="math display">\[
+\text{sd}_Y^2 = \text{IPRED}^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+\]</span></p>
+<p><span class="math display">\[
+\begin{aligned}
+0.0014642 &amp;= 0.5^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2 \\
+          &amp;= 0.25 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+\end{aligned}
+\]</span></p>
+<p>maximal IPRED: <span class="math display">\[
+\text{IPRED}_{\max} = 270 \Rightarrow \text{CI} = [243, 297]
+\]</span></p>
+<p><span class="math display">\[
+27 = 1.96 \cdot \text{sd}
+\]</span></p>
+<p><span class="math display">\[
+\text{sd}^2 = 189.75
+\]</span></p>
+<p><span class="math display">\[
+\text{sd}_Y^2 = \text{IPRED}^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+\]</span></p>
+<p><span class="math display">\[
+\begin{aligned}
+189.75 &amp;= 270^2 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2 \\
+       &amp;= 72\,900 \cdot \sigma_{\text{prop}}^2 + \sigma_{\text{add}}^2
+\end{aligned}
+\]</span></p>
+<p>Solving the system of two equations: <span class="math display">\[
+\begin{aligned}
+189.7485 &amp;= 72\,899.75 \cdot \sigma_{\text{prop}}^2 \\
+\sigma_{\text{prop}}^2 &amp;= 0.0026
+\end{aligned}
+\]</span></p>
+<p><span class="math display">\[
+\begin{aligned}
+\sigma_{\text{add}}^2
+&amp;= 0.0014642 - 0.25 \cdot 0.0026 \\
+&amp;= 0.0008142 \;\text{mg/L}
+\end{aligned}
+\]</span></p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Import or generate the file with the covariates (COV)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>COV_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/COV.csv"</span>), <span class="at">quote =</span> <span class="st">""</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1958</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A typical subject is added of each cohort to use later for the individual curves</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>typical_subjects <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">ID =</span> <span class="fu">c</span>(<span class="dv">10007</span>, <span class="dv">10008</span>, <span class="dv">10009</span>, <span class="dv">10010</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>           <span class="at">MODEL_COHORT =</span> <span class="fu">c</span>(<span class="st">"CARLIER"</span>, <span class="st">"FOURNIER"</span>, <span class="st">"MELLON"</span>, <span class="st">"RAMBAUD"</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>           <span class="at">WT =</span> <span class="fu">c</span>(<span class="dv">75</span>, <span class="dv">73</span>, <span class="dv">109</span>, <span class="dv">77</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>           <span class="at">CREAT =</span> <span class="fu">c</span>(<span class="fl">0.7564</span>, <span class="fl">0.7787</span>, <span class="fl">0.6875</span>, <span class="fl">1.0027</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>           <span class="at">BURN =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span> ,<span class="dv">0</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>           <span class="at">ICU =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>           <span class="at">OBESE =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>           <span class="at">BSA =</span> <span class="fu">c</span>(<span class="fl">1.929</span>, <span class="fl">1.837</span>, <span class="fl">2.136</span>, <span class="fl">1.877</span>),</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>           <span class="at">AGE =</span> <span class="fu">c</span>(<span class="dv">63</span>, <span class="dv">52</span>, <span class="dv">52</span>, <span class="dv">74</span>),</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>           <span class="at">SEX =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>),</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>           <span class="at">HT =</span> <span class="fu">c</span>(<span class="dv">179</span>, <span class="dv">168</span>, <span class="dv">164</span>, <span class="dv">170</span>),</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>           <span class="at">IR =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>))</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>COV <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(COV_raw,</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  typical_subjects)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>First, the dataset needs to be created with all the information that mrgsolve needs for the simulation. In the function create_dosing_data, the input data is created for all the lines that contain an administered dose.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Function to create dosing grid (lines where there is an administered dose)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>create_dosing_data <span class="ot">&lt;-</span> <span class="cf">function</span>(id_range, amt, ii, rate, cmt, time_seq) {</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  COV1 <span class="ot">&lt;-</span> COV <span class="sc">%&gt;%</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(ID <span class="sc">%in%</span> id_range)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  ID <span class="ot">&lt;-</span> id_range            <span class="co"># ID range for the regimen</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Create base dosing data</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  dosing_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">ID =</span> ID,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">amt =</span> <span class="fu">rep</span>(amt, <span class="fu">length</span>(ID)),   <span class="co"># Dose amount in mg</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">ii =</span> <span class="fu">rep</span>(ii, <span class="fu">length</span>(ID)),     <span class="co"># Interdose interval in h</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">rate =</span> <span class="fu">rep</span>(rate, <span class="fu">length</span>(ID)), <span class="co"># Infusion rate</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">evid =</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">length</span>(ID)),    <span class="co"># EVID</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">cmt =</span> cmt                     <span class="co"># Compartment</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Add covariates from COV.csv</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  dosing_data <span class="ot">&lt;-</span> <span class="fu">cbind</span>(dosing_data, COV1[, <span class="fu">setdiff</span>(<span class="fu">names</span>(COV1), <span class="st">"ID"</span>)])</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Repeat dosing data for all time points</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>  dosing_repeated <span class="ot">&lt;-</span> dosing_data[<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="fu">nrow</span>(dosing_data), <span class="at">each =</span> <span class="fu">length</span>(time_seq)), ]</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>  time <span class="ot">&lt;-</span> <span class="fu">rep</span>(time_seq, <span class="at">times =</span> <span class="fu">length</span>(ID))</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Combine with time</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>  final_dosing_data <span class="ot">&lt;-</span> <span class="fu">cbind</span>(dosing_repeated, time)</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(final_dosing_data)</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>Then, the information is created for all the lines, that do not contain a dose, but an observation.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Function to create observation grid (lines with concentration measurement)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>create_observation_data <span class="ot">&lt;-</span> <span class="cf">function</span>(id_range) {</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  COV1 <span class="ot">&lt;-</span> COV <span class="sc">%&gt;%</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(ID <span class="sc">%in%</span> id_range)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  ID <span class="ot">&lt;-</span> id_range</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 0 dose for observation lines</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  obs_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">ID =</span> ID,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">amt =</span> <span class="dv">0</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">ii =</span> <span class="dv">0</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">rate =</span> <span class="dv">0</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">evid =</span> <span class="dv">0</span>,</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">cmt =</span> <span class="st">"CENTRAL"</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Add covariates</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  obs_data <span class="ot">&lt;-</span> <span class="fu">cbind</span>(obs_data, COV1[, <span class="fu">setdiff</span>(<span class="fu">names</span>(COV1), <span class="st">"ID"</span>)])</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="co"># An observation every hour from 120 hours</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  time_grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="at">from =</span> <span class="dv">120</span>, <span class="at">to =</span> <span class="dv">144</span>, <span class="at">by =</span> <span class="fl">0.25</span>)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Repeat observation data across all times</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  obs_repeated <span class="ot">&lt;-</span> obs_data[<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="fu">nrow</span>(obs_data), <span class="at">each =</span> <span class="fu">length</span>(time_grid)), ]</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>  time <span class="ot">&lt;-</span> <span class="fu">rep</span>(time_grid, <span class="at">times =</span> <span class="fu">length</span>(ID))</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  final_obs_data <span class="ot">&lt;-</span> <span class="fu">cbind</span>(obs_repeated, time)</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(final_obs_data)</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>Simulations are done using the mrgsolve models in .cpp format.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Function to simulate based on mrgsolve models</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>simulate_mrgsim <span class="ot">&lt;-</span> <span class="cf">function</span>(sim_final, Mellon, interval) { <span class="co"># Mellon is used here as a synonyme for model</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  sim_results <span class="ot">&lt;-</span> <span class="fu">mrgsim</span>(Mellon, sim_final, <span class="at">carry.out =</span> <span class="st">"CREAT"</span>) <span class="sc">%&gt;%</span> <span class="fu">as.data.frame</span>()</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(sim_results)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Function to merge covariates and finalize</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>finalize_results <span class="ot">&lt;-</span> <span class="cf">function</span>(sim_results, id_range, model, dose, freq, dur) {</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  COV1 <span class="ot">&lt;-</span> COV <span class="sc">%&gt;%</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(ID <span class="sc">%in%</span> id_range)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>   cov_keep <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">names</span>(COV1), <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"CREAT"</span>))  <span class="co"># drop time-varying covariates to avoid overwriting them</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  result <span class="ot">&lt;-</span> sim_results <span class="sc">%&gt;%</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(COV1 <span class="sc">%&gt;%</span>dplyr<span class="sc">::</span><span class="fu">select</span>(ID, <span class="fu">all_of</span>(cov_keep)), <span class="at">by =</span> <span class="st">"ID"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">MODEL =</span> model,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>           <span class="at">DOSE_ADM =</span> dose,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>           <span class="at">FREQ =</span> freq,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>           <span class="at">DUR =</span> dur) <span class="sc">%&gt;%</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">distinct</span>(ID, <span class="at">TIME =</span> time, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(result)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>generate_model_regimen <span class="ot">&lt;-</span> <span class="cf">function</span>(model_name, cpp_file, cpp_file_zero, regimens, sim_dur) {</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>  model <span class="ot">&lt;-</span> <span class="fu">mread</span>(<span class="at">model =</span> cpp_file)</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>  model_zero <span class="ot">&lt;-</span> <span class="fu">zero_re</span>(model)</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    COV_raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"COV.csv"</span>, <span class="at">quote =</span> <span class="st">""</span>)</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>  COV <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(COV_raw,</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>  typical_subjects)</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>  regimen_assignments <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (cohort_name <span class="cf">in</span> <span class="fu">unique</span>(COV<span class="sc">$</span>MODEL_COHORT)) {</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>    cohort_cov <span class="ot">&lt;-</span> COV <span class="sc">%&gt;%</span> <span class="fu">filter</span>(MODEL_COHORT <span class="sc">==</span> cohort_name)</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    cohort_regimens <span class="ot">&lt;-</span> regimens[<span class="fu">sapply</span>(regimens, <span class="cf">function</span>(x) x<span class="sc">$</span>model_cohort <span class="sc">==</span> cohort_name)]</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (ir_value <span class="cf">in</span> <span class="fu">unique</span>(cohort_cov<span class="sc">$</span>IR)) {</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>      eligible_ids <span class="ot">&lt;-</span> cohort_cov <span class="sc">%&gt;%</span> <span class="fu">filter</span>(IR <span class="sc">==</span> ir_value) <span class="sc">%&gt;%</span> <span class="fu">pull</span>(ID)</span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>      matched_regimens <span class="ot">&lt;-</span> cohort_regimens[<span class="fu">sapply</span>(cohort_regimens, <span class="cf">function</span>(x)</span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>    x<span class="sc">$</span>ir_group <span class="sc">==</span> ir_value)]</span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>      id_splits <span class="ot">&lt;-</span> <span class="fu">split</span>(eligible_ids, <span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="fu">length</span>(matched_regimens), <span class="at">length.out =</span> <span class="fu">length</span>(eligible_ids)))</span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(matched_regimens)) {</span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>        matched_regimens[[i]]<span class="sc">$</span>assigned_ids <span class="ot">&lt;-</span> id_splits[[i]]</span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>        regimen_assignments <span class="ot">&lt;-</span> <span class="fu">append</span>(regimen_assignments, <span class="fu">list</span>(matched_regimens[[i]]))</span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>  regimen_results <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (regimen <span class="cf">in</span> regimen_assignments) {</span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(regimen<span class="sc">$</span>assigned_ids) <span class="sc">==</span> <span class="dv">0</span>) <span class="cf">next</span></span>
+<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>    dose <span class="ot">&lt;-</span> regimen<span class="sc">$</span>dose</span>
+<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a>    interval <span class="ot">&lt;-</span> regimen<span class="sc">$</span>interval</span>
+<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>    duration <span class="ot">&lt;-</span> regimen<span class="sc">$</span>duration</span>
+<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>    id_range <span class="ot">&lt;-</span> regimen<span class="sc">$</span>assigned_ids</span>
+<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a>    dosing_times <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, sim_dur <span class="sc">-</span> interval, <span class="at">by =</span> interval)</span>
+<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a>    dose_data <span class="ot">&lt;-</span> <span class="fu">create_dosing_data</span>(</span>
+<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a>      <span class="at">id_range =</span> id_range,</span>
+<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a>      <span class="at">amt =</span> dose,</span>
+<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a>      <span class="at">ii =</span> interval,</span>
+<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a>      <span class="at">rate =</span> dose <span class="sc">/</span> duration,</span>
+<span id="cb7-63"><a href="#cb7-63" aria-hidden="true" tabindex="-1"></a>      <span class="at">cmt =</span> <span class="st">"CENTRAL"</span>,</span>
+<span id="cb7-64"><a href="#cb7-64" aria-hidden="true" tabindex="-1"></a>      <span class="at">time_seq =</span> dosing_times)</span>
+<span id="cb7-65"><a href="#cb7-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-66"><a href="#cb7-66" aria-hidden="true" tabindex="-1"></a>    obs_data <span class="ot">&lt;-</span> <span class="fu">create_observation_data</span>(<span class="at">id_range =</span> id_range)</span>
+<span id="cb7-67"><a href="#cb7-67" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb7-68"><a href="#cb7-68" aria-hidden="true" tabindex="-1"></a>    sim_data_TV <span class="ot">&lt;-</span> <span class="fu">rbind</span>(dose_data, obs_data) <span class="sc">%&gt;%</span> <span class="fu">arrange</span>(ID, time, <span class="fu">desc</span>(evid))</span>
+<span id="cb7-69"><a href="#cb7-69" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb7-70"><a href="#cb7-70" aria-hidden="true" tabindex="-1"></a>    processed_data <span class="ot">&lt;-</span> <span class="fu">simulate_mrgsim</span>(sim_data_TV, model, interval)</span>
+<span id="cb7-71"><a href="#cb7-71" aria-hidden="true" tabindex="-1"></a>    processed_data_zero <span class="ot">&lt;-</span> <span class="fu">simulate_mrgsim</span>(sim_data_TV, model_zero, interval)</span>
+<span id="cb7-72"><a href="#cb7-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-73"><a href="#cb7-73" aria-hidden="true" tabindex="-1"></a>    finalized_data <span class="ot">&lt;-</span> <span class="fu">finalize_results</span>(</span>
+<span id="cb7-74"><a href="#cb7-74" aria-hidden="true" tabindex="-1"></a>      <span class="at">sim_results =</span> processed_data,</span>
+<span id="cb7-75"><a href="#cb7-75" aria-hidden="true" tabindex="-1"></a>      <span class="at">id_range =</span> id_range,</span>
+<span id="cb7-76"><a href="#cb7-76" aria-hidden="true" tabindex="-1"></a>      <span class="at">model =</span> model_name,</span>
+<span id="cb7-77"><a href="#cb7-77" aria-hidden="true" tabindex="-1"></a>      <span class="at">dose =</span> dose,</span>
+<span id="cb7-78"><a href="#cb7-78" aria-hidden="true" tabindex="-1"></a>      <span class="at">freq =</span> interval,</span>
+<span id="cb7-79"><a href="#cb7-79" aria-hidden="true" tabindex="-1"></a>      <span class="at">dur =</span> duration)</span>
+<span id="cb7-80"><a href="#cb7-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-81"><a href="#cb7-81" aria-hidden="true" tabindex="-1"></a>    pred_data <span class="ot">&lt;-</span> processed_data_zero <span class="sc">%&gt;%</span></span>
+<span id="cb7-82"><a href="#cb7-82" aria-hidden="true" tabindex="-1"></a>     dplyr<span class="sc">::</span><span class="fu">select</span>(ID, time, <span class="at">PRED =</span> IPRED, <span class="at">AUC_PRED =</span> AUC, <span class="at">Cmax_PRED =</span> Cmax)</span>
+<span id="cb7-83"><a href="#cb7-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-84"><a href="#cb7-84" aria-hidden="true" tabindex="-1"></a>    merged_data <span class="ot">&lt;-</span> finalized_data <span class="sc">%&gt;%</span></span>
+<span id="cb7-85"><a href="#cb7-85" aria-hidden="true" tabindex="-1"></a>      <span class="fu">left_join</span>(pred_data, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"ID"</span>, <span class="st">"time"</span>))</span>
+<span id="cb7-86"><a href="#cb7-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-87"><a href="#cb7-87" aria-hidden="true" tabindex="-1"></a>    regimen_results <span class="ot">&lt;-</span> <span class="fu">append</span>(regimen_results, <span class="fu">list</span>(merged_data))</span>
+<span id="cb7-88"><a href="#cb7-88" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb7-89"><a href="#cb7-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-90"><a href="#cb7-90" aria-hidden="true" tabindex="-1"></a>  combined_results <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, regimen_results)</span>
+<span id="cb7-91"><a href="#cb7-91" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(combined_results)</span>
+<span id="cb7-92"><a href="#cb7-92" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>6 different dosing schemes are used depending on the model cohort.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Define regimen parameters for different model cohorts.</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>regimens <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">model_cohort =</span> <span class="st">"CARLIER"</span>, <span class="at">ir_group =</span> <span class="dv">0</span>, <span class="at">dose =</span> <span class="dv">1000</span>, <span class="at">interval =</span> <span class="dv">6</span>, <span class="at">duration =</span> <span class="fl">0.5</span>),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">model_cohort =</span> <span class="st">"CARLIER"</span>, <span class="at">ir_group =</span> <span class="dv">1</span>, <span class="at">dose =</span> <span class="dv">1000</span>, <span class="at">interval =</span> <span class="dv">8</span>, <span class="at">duration =</span> <span class="fl">0.5</span>),</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">model_cohort =</span> <span class="st">"FOURNIER"</span>, <span class="at">ir_group =</span> <span class="dv">0</span>, <span class="at">dose =</span> <span class="dv">1000</span>, <span class="at">interval =</span> <span class="dv">8</span>, <span class="at">duration =</span> <span class="dv">1</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">model_cohort =</span> <span class="st">"MELLON"</span>, <span class="at">ir_group =</span> <span class="dv">0</span>, <span class="at">dose =</span> <span class="dv">1000</span>, <span class="at">interval =</span> <span class="dv">6</span>, <span class="at">duration =</span> <span class="fl">0.5</span>),</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">model_cohort =</span> <span class="st">"RAMBAUD"</span>, <span class="at">ir_group =</span> <span class="dv">0</span>, <span class="at">dose =</span> <span class="dv">12000</span>, <span class="at">interval =</span> <span class="dv">24</span>, <span class="at">duration =</span> <span class="dv">24</span>),</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">model_cohort =</span> <span class="st">"RAMBAUD"</span>, <span class="at">ir_group =</span> <span class="dv">0</span>, <span class="at">dose =</span> <span class="dv">14000</span>, <span class="at">interval =</span> <span class="dv">24</span>, <span class="at">duration =</span> <span class="dv">24</span>))</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Total simulation time</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>sim_dur <span class="ot">&lt;-</span> <span class="dv">144</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>Finally, the simulations are done with each respective model, the results are merged and a MODEL column is added to identify the model used for the simulation of each concentration.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>results_Carlier <span class="ot">&lt;-</span> <span class="fu">generate_model_regimen</span>(<span class="st">"amox_Carlier"</span>, (<span class="st">"amox_Carlier"</span>), <span class="st">"amox_Carlier_zero"</span>, regimens, sim_dur)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>results_Fournier <span class="ot">&lt;-</span> <span class="fu">generate_model_regimen</span>(<span class="st">"amox_Fournier"</span>, (<span class="st">"amox_Fournier"</span>), <span class="st">"amox_Fournier_zero"</span>, regimens, sim_dur)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>results_Mellon <span class="ot">&lt;-</span> <span class="fu">generate_model_regimen</span>(<span class="st">"amox_Mellon"</span>, (<span class="st">"amox_Mellon"</span>), <span class="st">"amox_Mellon_zero"</span>, regimens, sim_dur)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>results_Rambaud <span class="ot">&lt;-</span> <span class="fu">generate_model_regimen</span>(<span class="st">"amox_Rambaud"</span>, (<span class="st">"amox_Rambaud"</span>), <span class="st">"amox_Rambaud_zero"</span>, regimens, sim_dur)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine results from the simulation</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>all_results_multiple_obs_raw <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  results_Carlier,</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  results_Fournier,</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  results_Mellon,</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  results_Rambaud</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Add MODEL column indicating the model which is used for the simulation</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>all_results_multiple_obs_raw <span class="ot">&lt;-</span> all_results_multiple_obs_raw <span class="sc">%&gt;%</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(<span class="at">MODEL =</span> <span class="fu">case_when</span>(</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    MODEL <span class="sc">==</span> <span class="st">"amox_Carlier"</span> <span class="sc">~</span> <span class="st">"CARLIER"</span>,</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    MODEL <span class="sc">==</span> <span class="st">"amox_Fournier"</span> <span class="sc">~</span> <span class="st">"FOURNIER"</span>,</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>     MODEL <span class="sc">==</span> <span class="st">"amox_Mellon"</span> <span class="sc">~</span> <span class="st">"MELLON"</span>,</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    MODEL <span class="sc">==</span> <span class="st">"amox_Rambaud"</span> <span class="sc">~</span> <span class="st">"RAMBAUD"</span>)</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>Sampling times for the three incorporated concentrations are the previous trough concentration (120 h), the end of the infusion (120.5 or 121 h) and half hour after the end of infusion (121 or 121.5 h) from the same dosing interval, depending on the dosing regimen.</p>
+<p>The simulated data is divided into three parts. Half of it is used for training. A quarter is the so-called validation data is used for testing and another quarter the so-called test data is used as training data for the ensembling algorithm.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>AMOX_CMAX_dosing_interval <span class="ot">&lt;-</span> all_results_multiple_obs_raw <span class="sc">%&gt;%</span> </span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a> dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, PRED, IPRED, Y, WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT, BSA, TOVERMIC, MODEL, MODEL_COHORT, DOSE_ADM, FREQ, DUR, Vc, CL, Q, Vp, Cmax, AUC) <span class="sc">%&gt;%</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(ID, MODEL, TIME, IPRED, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID, TIME, MODEL) <span class="sc">%&gt;%</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">REFERENCE =</span> <span class="fu">if_else</span>(MODEL <span class="sc">==</span> MODEL_COHORT, <span class="dv">1</span>, <span class="dv">0</span>)) <span class="sc">%&gt;%</span> <span class="co"># Add reference for own model cohort</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(TIME <span class="sc">&gt;=</span> <span class="dv">120</span>) <span class="sc">%&gt;%</span> <span class="co"># Filter for today</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID,TIME) <span class="sc">%&gt;%</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">IPRED =</span> IPRED[REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">%&gt;%</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Y =</span> Y[REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">%&gt;%</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">FLAG =</span> <span class="fu">case_when</span>(TIME <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="fl">120.5</span>, <span class="dv">121</span>, <span class="fl">121.5</span>, <span class="dv">122</span>, <span class="fl">122.5</span>, <span class="dv">123</span>, <span class="dv">124</span>, <span class="dv">125</span>, <span class="fl">125.5</span>) <span class="sc">&amp;</span> FREQ <span class="sc">==</span> <span class="dv">6</span>  <span class="sc">~</span> <span class="dv">1</span>,</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>                          TIME <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">121</span>, <span class="fl">121.5</span>, <span class="dv">122</span>, <span class="dv">123</span>, <span class="dv">124</span>, <span class="dv">125</span>, <span class="dv">126</span>, <span class="dv">127</span>, <span class="fl">127.5</span>) <span class="sc">&amp;</span> FREQ <span class="sc">==</span> <span class="dv">8</span>  <span class="sc">~</span> <span class="dv">1</span>,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>                          TIME <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">121</span>, <span class="fl">121.5</span>, <span class="dv">122</span>, <span class="dv">123</span>, <span class="dv">124</span>, <span class="dv">125</span>, <span class="dv">126</span>, <span class="dv">127</span>, <span class="fl">127.5</span>) <span class="sc">&amp;</span> FREQ <span class="sc">==</span> <span class="dv">24</span>  <span class="sc">~</span> <span class="dv">1</span>,</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>                          <span class="cn">TRUE</span> <span class="sc">~</span> <span class="dv">0</span>)) <span class="sc">%&gt;%</span>  <span class="co"># Flag for measured concentration</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID) <span class="sc">%&gt;%</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">CMIN_IND =</span> <span class="fu">first</span>(IPRED[TIME <span class="sc">==</span> <span class="dv">144</span>])) <span class="sc">%&gt;%</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">CMAX =</span> <span class="fu">max</span>(Cmax[TIME <span class="sc">&gt;</span> <span class="dv">120</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>])) <span class="sc">%&gt;%</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">AUC =</span> (<span class="fu">max</span>(AUC[TIME <span class="sc">&gt;</span> <span class="dv">120</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">-</span> AUC[TIME <span class="sc">==</span> <span class="dv">120</span>  <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>])) <span class="sc">%&gt;%</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TOVERMIC_IND =</span> ((TOVERMIC[TIME <span class="sc">==</span> <span class="dv">144</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">-</span> TOVERMIC[TIME <span class="sc">==</span> <span class="dv">120</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>])<span class="sc">/</span><span class="dv">24</span> <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">CL =</span> CL[TIME <span class="sc">==</span> <span class="dv">144</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">%&gt;%</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Vc =</span> Vc[TIME <span class="sc">==</span> <span class="dv">144</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">%&gt;%</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Q =</span> Q[TIME <span class="sc">==</span> <span class="dv">144</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">%&gt;%</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Vp =</span> Vp[TIME <span class="sc">==</span> <span class="dv">144</span> <span class="sc">&amp;</span> REFERENCE <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">%&gt;%</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">SEX_CAT =</span> <span class="fu">case_when</span>(</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>      SEX <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">"M"</span>,</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>      SEX <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">"F"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">INF =</span> <span class="dv">24</span><span class="sc">/</span>FREQ)</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>AMOX_CMAX_dosing_interval<span class="sc">$</span>CRCL <span class="ot">&lt;-</span> <span class="fu">mapply</span>(estimate_GFR, AMOX_CMAX_dosing_interval<span class="sc">$</span>AGE, AMOX_CMAX_dosing_interval<span class="sc">$</span>CREAT, <span class="at">SEX =</span> AMOX_CMAX_dosing_interval<span class="sc">$</span>SEX_CAT)</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert ml/min/1.73 m2 to ml/min</span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>AMOX_CMAX_dosing_interval <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval <span class="sc">%&gt;%</span></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">CRCL =</span> CRCL <span class="sc">*</span> (BSA<span class="sc">/</span><span class="fl">1.73</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">CRCL_cat =</span> <span class="fu">case_when</span>(CRCL <span class="sc">&lt;</span> <span class="dv">30</span>  <span class="sc">~</span> <span class="st">"CKD stage 4-5"</span>,</span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a>                              CRCL <span class="sc">&lt;</span> <span class="dv">60</span> <span class="sc">&amp;</span> CRCL <span class="sc">&gt;=</span> <span class="dv">30</span>  <span class="sc">~</span> <span class="st">"CKD stage 3"</span>,</span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>                              CRCL <span class="sc">&lt;</span> <span class="dv">90</span> <span class="sc">&amp;</span> CRCL <span class="sc">&gt;=</span> <span class="dv">60</span>  <span class="sc">~</span> <span class="st">"CKD stage 2"</span>,</span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>                              CRCL <span class="sc">&lt;</span> <span class="dv">130</span> <span class="sc">&amp;</span> CRCL <span class="sc">&gt;=</span> <span class="dv">90</span>  <span class="sc">~</span> <span class="st">"CKD stage 1"</span>,</span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>                              CRCL <span class="sc">&gt;=</span> <span class="dv">130</span> <span class="sc">~</span> <span class="st">"ARC"</span>))</span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a>AMOX_CMAX_dosing_interval_SMINN <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval <span class="sc">%&gt;%</span></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(REFERENCE <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">start_time =</span> <span class="fu">floor</span>(TIME <span class="sc">/</span> FREQ) <span class="sc">*</span> FREQ,</span>
+<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>         <span class="at">end_time =</span> start_time <span class="sc">+</span> DUR,</span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a>         <span class="at">RATE =</span> <span class="fu">if_else</span>(TIME <span class="sc">&gt;=</span> start_time <span class="sc">&amp;</span> TIME <span class="sc">&lt;</span> end_time, DOSE_ADM <span class="sc">/</span> DUR, <span class="dv">0</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, IPRED, Y, WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT, TOVERMIC_IND, DOSE_ADM, FREQ, DUR, CMIN_IND, CMAX, AUC, RATE, CL, Vc, Q, Vp, CRCL, INF, CRCL_cat, MODEL_COHORT, FLAG) <span class="sc">%&gt;%</span></span>
+<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">INF =</span> <span class="dv">24</span><span class="sc">/</span>FREQ) <span class="sc">%&gt;%</span></span>
+<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">DAILY_DOSE =</span> DOSE_ADM<span class="sc">*</span>INF) <span class="sc">%&gt;%</span></span>
+<span id="cb10-51"><a href="#cb10-51" aria-hidden="true" tabindex="-1"></a> <span class="fu">group_by</span>(ID) <span class="sc">%&gt;%</span></span>
+<span id="cb10-52"><a href="#cb10-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb10-53"><a href="#cb10-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST1 =</span> Y[TIME <span class="sc">==</span> <span class="dv">120</span>] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-54"><a href="#cb10-54" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST2 =</span> Y[</span>
+<span id="cb10-55"><a href="#cb10-55" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">120.5</span>, <span class="dv">121</span>)</span>
+<span id="cb10-56"><a href="#cb10-56" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-57"><a href="#cb10-57" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST3 =</span> Y[</span>
+<span id="cb10-58"><a href="#cb10-58" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">121</span>, <span class="fl">121.5</span>)</span>
+<span id="cb10-59"><a href="#cb10-59" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-60"><a href="#cb10-60" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST4 =</span> Y[</span>
+<span id="cb10-61"><a href="#cb10-61" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">121.5</span>, <span class="dv">122</span>)</span>
+<span id="cb10-62"><a href="#cb10-62" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-63"><a href="#cb10-63" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST5 =</span> Y[</span>
+<span id="cb10-64"><a href="#cb10-64" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">122</span>, <span class="dv">123</span>)</span>
+<span id="cb10-65"><a href="#cb10-65" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-66"><a href="#cb10-66" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST6 =</span> Y[</span>
+<span id="cb10-67"><a href="#cb10-67" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">122.5</span>, <span class="dv">124</span>)</span>
+<span id="cb10-68"><a href="#cb10-68" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-69"><a href="#cb10-69" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST7 =</span> Y[</span>
+<span id="cb10-70"><a href="#cb10-70" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">123</span>, <span class="dv">125</span>)</span>
+<span id="cb10-71"><a href="#cb10-71" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-72"><a href="#cb10-72" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST8 =</span> Y[</span>
+<span id="cb10-73"><a href="#cb10-73" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">124</span>, <span class="dv">126</span>)</span>
+<span id="cb10-74"><a href="#cb10-74" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-75"><a href="#cb10-75" aria-hidden="true" tabindex="-1"></a>    <span class="at">CMIN_YEST9 =</span> Y[</span>
+<span id="cb10-76"><a href="#cb10-76" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">125</span>, <span class="dv">127</span>)</span>
+<span id="cb10-77"><a href="#cb10-77" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>(),</span>
+<span id="cb10-78"><a href="#cb10-78" aria-hidden="true" tabindex="-1"></a>     <span class="at">CMIN_YEST10 =</span> Y[</span>
+<span id="cb10-79"><a href="#cb10-79" aria-hidden="true" tabindex="-1"></a>      TIME <span class="sc">==</span> <span class="fu">if_else</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">125.5</span>, <span class="fl">127.5</span>)</span>
+<span id="cb10-80"><a href="#cb10-80" aria-hidden="true" tabindex="-1"></a>    ] <span class="sc">|&gt;</span> <span class="fu">first</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb10-81"><a href="#cb10-81" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb10-82"><a href="#cb10-82" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TIME =</span> TIME <span class="sc">%%</span> <span class="dv">24</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-83"><a href="#cb10-83" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID, TIME) <span class="sc">%&gt;%</span></span>
+<span id="cb10-84"><a href="#cb10-84" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="cf">if</span> (<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">2</span>) <span class="dv">2</span> <span class="cf">else</span> <span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-85"><a href="#cb10-85" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb10-86"><a href="#cb10-86" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">FLAG =</span> <span class="fu">if_else</span>(TIME <span class="sc">==</span> <span class="dv">0</span>, <span class="dv">1</span>, FLAG)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-87"><a href="#cb10-87" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD1 =</span> <span class="dv">0</span>) <span class="sc">%&gt;%</span> <span class="co"># Add time after dose for the first concentration</span></span>
+<span id="cb10-88"><a href="#cb10-88" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD2 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">0.5</span>, <span class="dv">1</span>)) <span class="sc">%&gt;%</span> <span class="co"># Time after dose for the second concentration</span></span>
+<span id="cb10-89"><a href="#cb10-89" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD3 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">1</span>, <span class="fl">1.5</span>)) <span class="sc">%&gt;%</span> <span class="co"># Time after dose for the third concentration</span></span>
+<span id="cb10-90"><a href="#cb10-90" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD4 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">1.5</span>, <span class="dv">2</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-91"><a href="#cb10-91" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD5 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">2</span>, <span class="dv">3</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-92"><a href="#cb10-92" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD6 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">2.5</span>, <span class="dv">4</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-93"><a href="#cb10-93" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD7 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">3</span>, <span class="dv">5</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-94"><a href="#cb10-94" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD8 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">4</span>, <span class="dv">6</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-95"><a href="#cb10-95" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD9 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="dv">5</span>, <span class="dv">7</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb10-96"><a href="#cb10-96" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TAD10 =</span> <span class="fu">ifelse</span>(FREQ <span class="sc">==</span> <span class="dv">6</span>, <span class="fl">5.5</span>, <span class="fl">7.5</span>))</span>
+<span id="cb10-97"><a href="#cb10-97" aria-hidden="true" tabindex="-1"></a> </span>
+<span id="cb10-98"><a href="#cb10-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-99"><a href="#cb10-99" aria-hidden="true" tabindex="-1"></a><span class="co"># Divide the data to training, test, and validation sets</span></span>
+<span id="cb10-100"><a href="#cb10-100" aria-hidden="true" tabindex="-1"></a>CMIN_test <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval_SMINN <span class="sc">%&gt;%</span></span>
+<span id="cb10-101"><a href="#cb10-101" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(</span>
+<span id="cb10-102"><a href="#cb10-102" aria-hidden="true" tabindex="-1"></a>    ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">1</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">6</span> <span class="sc">|</span></span>
+<span id="cb10-103"><a href="#cb10-103" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">26</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">31</span> <span class="sc">|</span></span>
+<span id="cb10-104"><a href="#cb10-104" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">51</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">56</span> <span class="sc">|</span></span>
+<span id="cb10-105"><a href="#cb10-105" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">76</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">81</span>)</span>
+<span id="cb10-106"><a href="#cb10-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-107"><a href="#cb10-107" aria-hidden="true" tabindex="-1"></a>CMIN_train <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval_SMINN <span class="sc">%&gt;%</span></span>
+<span id="cb10-108"><a href="#cb10-108" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(</span>
+<span id="cb10-109"><a href="#cb10-109" aria-hidden="true" tabindex="-1"></a>    ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">13</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">25</span> <span class="sc">|</span></span>
+<span id="cb10-110"><a href="#cb10-110" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">38</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">50</span> <span class="sc">|</span></span>
+<span id="cb10-111"><a href="#cb10-111" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">63</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">75</span> <span class="sc">|</span></span>
+<span id="cb10-112"><a href="#cb10-112" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">88</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">100</span>)</span>
+<span id="cb10-113"><a href="#cb10-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-114"><a href="#cb10-114" aria-hidden="true" tabindex="-1"></a>CMIN_valid <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval_SMINN <span class="sc">%&gt;%</span></span>
+<span id="cb10-115"><a href="#cb10-115" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(</span>
+<span id="cb10-116"><a href="#cb10-116" aria-hidden="true" tabindex="-1"></a>    ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">7</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">12</span> <span class="sc">|</span></span>
+<span id="cb10-117"><a href="#cb10-117" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">32</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">37</span> <span class="sc">|</span></span>
+<span id="cb10-118"><a href="#cb10-118" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">57</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">62</span> <span class="sc">|</span></span>
+<span id="cb10-119"><a href="#cb10-119" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">82</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">87</span>)</span>
+<span id="cb10-120"><a href="#cb10-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-121"><a href="#cb10-121" aria-hidden="true" tabindex="-1"></a><span class="co"># Dataset identifyer</span></span>
+<span id="cb10-122"><a href="#cb10-122" aria-hidden="true" tabindex="-1"></a>CMIN_train_compare <span class="ot">&lt;-</span> CMIN_train <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">Dataset =</span> <span class="st">"Train"</span>)</span>
+<span id="cb10-123"><a href="#cb10-123" aria-hidden="true" tabindex="-1"></a>CMIN_test_compare <span class="ot">&lt;-</span> CMIN_test <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">Dataset =</span> <span class="st">"Test"</span>)</span>
+<span id="cb10-124"><a href="#cb10-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-125"><a href="#cb10-125" aria-hidden="true" tabindex="-1"></a><span class="co"># Export to csv</span></span>
+<span id="cb10-126"><a href="#cb10-126" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(CMIN_train, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/AMOX_TRAIN_inter_SMINN.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-127"><a href="#cb10-127" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(CMIN_test, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/AMOX_TEST_inter_SMINN.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-128"><a href="#cb10-128" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(CMIN_valid, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/AMOX_VALID_inter_SMINN.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-129"><a href="#cb10-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-130"><a href="#cb10-130" aria-hidden="true" tabindex="-1"></a>AMOX_CMAX_dosing_interval_PopPK <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval <span class="sc">%&gt;%</span></span>
+<span id="cb10-131"><a href="#cb10-131" aria-hidden="true" tabindex="-1"></a>   <span class="fu">filter</span>(</span>
+<span id="cb10-132"><a href="#cb10-132" aria-hidden="true" tabindex="-1"></a>    TIME <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">144</span>) <span class="sc">|</span></span>
+<span id="cb10-133"><a href="#cb10-133" aria-hidden="true" tabindex="-1"></a>      (FREQ <span class="sc">==</span> <span class="dv">6</span>  <span class="sc">&amp;</span> TIME <span class="sc">%in%</span> <span class="fu">c</span>(<span class="fl">120.5</span>, <span class="dv">121</span>, <span class="fl">121.5</span>, <span class="dv">122</span>, <span class="fl">122.5</span>, <span class="dv">123</span>, <span class="dv">124</span>, <span class="dv">125</span>, <span class="fl">125.5</span>)) <span class="sc">|</span></span>
+<span id="cb10-134"><a href="#cb10-134" aria-hidden="true" tabindex="-1"></a>      (FREQ <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">8</span>, <span class="dv">24</span>) <span class="sc">&amp;</span> TIME <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">121</span>, <span class="fl">121.5</span>, <span class="dv">122</span>, <span class="dv">123</span>, <span class="dv">124</span>, <span class="dv">125</span>, <span class="dv">126</span>, <span class="dv">127</span>, <span class="fl">127.5</span>))) <span class="sc">%&gt;%</span></span>
+<span id="cb10-135"><a href="#cb10-135" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(ID, TIME) <span class="sc">%&gt;%</span></span>
+<span id="cb10-136"><a href="#cb10-136" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">select</span>(ID, TIME, IPRED, Y, WT, CREAT, BURN, ICU, OBESE, AGE, SEX, HT, TOVERMIC_IND, MODEL, MODEL_COHORT, DOSE_ADM, FREQ, DUR, Vc, CL, Q, Vp, REFERENCE, CMIN_IND, CMAX, AUC, CRCL, INF, CRCL_cat, FLAG) <span class="sc">%&gt;%</span></span>
+<span id="cb10-137"><a href="#cb10-137" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">CMAX_IND =</span> CMAX, <span class="at">AUC_IND =</span> AUC) <span class="sc">%&gt;%</span></span>
+<span id="cb10-138"><a href="#cb10-138" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID, MODEL, TIME) <span class="sc">%&gt;%</span></span>
+<span id="cb10-139"><a href="#cb10-139" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="cf">if</span> (<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">2</span>) <span class="dv">2</span> <span class="cf">else</span> <span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-140"><a href="#cb10-140" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb10-141"><a href="#cb10-141" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb10-142"><a href="#cb10-142" aria-hidden="true" tabindex="-1"></a>CMAX_valid_PopPK <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval_PopPK <span class="sc">%&gt;%</span></span>
+<span id="cb10-143"><a href="#cb10-143" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(</span>
+<span id="cb10-144"><a href="#cb10-144" aria-hidden="true" tabindex="-1"></a>    ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">7</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">12</span> <span class="sc">|</span></span>
+<span id="cb10-145"><a href="#cb10-145" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">32</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">37</span> <span class="sc">|</span></span>
+<span id="cb10-146"><a href="#cb10-146" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">57</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">62</span> <span class="sc">|</span></span>
+<span id="cb10-147"><a href="#cb10-147" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">82</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">87</span>)</span>
+<span id="cb10-148"><a href="#cb10-148" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb10-149"><a href="#cb10-149" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(CMAX_valid_PopPK, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/AMOX_VALID_inter_PopPK.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-150"><a href="#cb10-150" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-151"><a href="#cb10-151" aria-hidden="true" tabindex="-1"></a>CMAX_test_PopPK <span class="ot">&lt;-</span> AMOX_CMAX_dosing_interval_PopPK <span class="sc">%&gt;%</span></span>
+<span id="cb10-152"><a href="#cb10-152" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(</span>
+<span id="cb10-153"><a href="#cb10-153" aria-hidden="true" tabindex="-1"></a>    ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">1</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">6</span> <span class="sc">|</span></span>
+<span id="cb10-154"><a href="#cb10-154" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">26</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">31</span> <span class="sc">|</span></span>
+<span id="cb10-155"><a href="#cb10-155" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">51</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">56</span> <span class="sc">|</span></span>
+<span id="cb10-156"><a href="#cb10-156" aria-hidden="true" tabindex="-1"></a>      ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&gt;=</span> <span class="dv">76</span> <span class="sc">&amp;</span> ID <span class="sc">%%</span> <span class="dv">100</span> <span class="sc">&lt;=</span> <span class="dv">81</span>)</span>
+<span id="cb10-157"><a href="#cb10-157" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb10-158"><a href="#cb10-158" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(CMAX_test_PopPK, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/AMOX_TEST_inter_PopPK.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-159"><a href="#cb10-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-160"><a href="#cb10-160" aria-hidden="true" tabindex="-1"></a>NN_train <span class="ot">&lt;-</span> CMIN_train <span class="sc">%&gt;%</span></span>
+<span id="cb10-161"><a href="#cb10-161" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID) <span class="sc">%&gt;%</span></span>
+<span id="cb10-162"><a href="#cb10-162" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-163"><a href="#cb10-163" aria-hidden="true" tabindex="-1"></a>  ungroup</span>
+<span id="cb10-164"><a href="#cb10-164" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-165"><a href="#cb10-165" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(NN_train, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/NN_train.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-166"><a href="#cb10-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-167"><a href="#cb10-167" aria-hidden="true" tabindex="-1"></a>NN_valid <span class="ot">&lt;-</span> CMIN_valid <span class="sc">%&gt;%</span></span>
+<span id="cb10-168"><a href="#cb10-168" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID) <span class="sc">%&gt;%</span></span>
+<span id="cb10-169"><a href="#cb10-169" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-170"><a href="#cb10-170" aria-hidden="true" tabindex="-1"></a>  ungroup</span>
+<span id="cb10-171"><a href="#cb10-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-172"><a href="#cb10-172" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(NN_valid, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/NN_valid.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-173"><a href="#cb10-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-174"><a href="#cb10-174" aria-hidden="true" tabindex="-1"></a>NN_test <span class="ot">&lt;-</span> CMIN_test <span class="sc">%&gt;%</span></span>
+<span id="cb10-175"><a href="#cb10-175" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ID) <span class="sc">%&gt;%</span></span>
+<span id="cb10-176"><a href="#cb10-176" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-177"><a href="#cb10-177" aria-hidden="true" tabindex="-1"></a>  ungroup</span>
+<span id="cb10-178"><a href="#cb10-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-179"><a href="#cb10-179" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(NN_test, <span class="fu">here</span>(<span class="st">"Amoxicillin/a_posteriori/Data/NN_test.csv"</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">quote =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-Carlier2013-bq" class="csl-entry" role="listitem">
+Carlier, Mieke, Michaël Noë, Jan J De Waele, Veronique Stove, Alain G Verstraete, Jeffrey Lipman, and Jason A Roberts. 2013. <span>“Population Pharmacokinetics and Dosing Simulations of Amoxicillin/Clavulanic Acid in Critically Ill Patients.”</span> <em>J. Antimicrob. Chemother.</em> 68 (11): 2600–2608.
+</div>
+<div id="ref-fournier2018" class="csl-entry" role="listitem">
+Fournier, Anne, Sylvain Goutelle, Yok-Ai Que, Philippe Eggimann, Olivier Pantet, Farshid Sadeghipour, Pierre Voirol, and Chantal Csajka. 2018. <span>“Population Pharmacokinetic Study of Amoxicillin-Treated Burn Patients Hospitalized at a Swiss Tertiary-Care Center.”</span> <em>Antimicrobial Agents and Chemotherapy</em> 62 (9): e00505–18. <a href="https://doi.org/10.1128/AAC.00505-18">https://doi.org/10.1128/AAC.00505-18</a>.
+</div>
+<div id="ref-mellon2020" class="csl-entry" role="listitem">
+Mellon, G, K Hammas, C Burdet, X Duval, C Carette, N El-Helali, L Massias, F Mentré, S Czernichow, and A -C Crémieux. 2020. <span>“Population Pharmacokinetics and Dosing Simulations of Amoxicillin in Obese Adults Receiving Co-Amoxiclav.”</span> <em>Journal of Antimicrobial Chemotherapy</em> 75 (12): 3611–18. <a href="https://doi.org/10.1093/jac/dkaa368">https://doi.org/10.1093/jac/dkaa368</a>.
+</div>
+<div id="ref-rambaud2020" class="csl-entry" role="listitem">
+Rambaud, Antoine, Benjamin Jean Gaborit, Colin Deschanvres, Paul Le Turnier, Raphaël Lecomte, Nathalie Asseray-Madani, Anne-Gaëlle Leroy, et al. 2020. <span>“Development and Validation of a Dosing Nomogram for Amoxicillin in Infective Endocarditis.”</span> <em>The Journal of Antimicrobial Chemotherapy</em> 75 (10): 2941–50. <a href="https://doi.org/10.1093/jac/dkaa232">https://doi.org/10.1093/jac/dkaa232</a>.
+</div>
+</div></section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
